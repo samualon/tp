@@ -50,7 +50,7 @@ fn main() {
 
     match find_match(&root, &config.query) {
         Some(x) => {
-            println!("== Wooosh ==>");
+            eprintln!("== Wooosh ==>");
             println!("{}", x.display());
         },
         None => eprintln!("File '{}' not found in project directory.", config.query)
@@ -65,7 +65,7 @@ struct Config {
 impl Config {
     fn new(query: &[String]) -> Config {
         Config {
-            query: query.get(1).expect("Incorrect file query").clone(),
+            query: query.get(1).expect("Incorrect query argument!").clone(),
         }
     }
 }
