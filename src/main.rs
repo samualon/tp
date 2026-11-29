@@ -1,9 +1,8 @@
-use std::env::current_dir;
+use std::env::{args, current_dir};
+use std::fs::read_dir;
 use std::path::{Path, PathBuf};
 
-
-const CONFIG_NAME: &str = "tester.toml";
-
+const CONFIG_NAME: &str = "tp.toml";
 
 fn find_root(start: &Path, config_name: &str) -> Option<PathBuf> {
     start
@@ -12,11 +11,57 @@ fn find_root(start: &Path, config_name: &str) -> Option<PathBuf> {
         .map(|dir| dir.to_path_buf())
 }
 
+fn find_match(root: &Path, query: &str) -> Option<PathBuf> {
+    for entry in read_dir(root).ok()? {
+        let Ok(entry) = entry else {
+            continue;
+        };
+
+        let path = entry.path();
+        let Ok(file_name) = entry.file_name().into_string() else {
+            continue;
+        };
+
+        if file_name == query {
+            if path.is_dir() {
+                return Some(path);
+            } else {
+                return Some(root.to_path_buf());
+            };
+        };
+
+        if path.is_dir()
+            && let Some(x) = find_match(&path, query)
+        {
+            return Some(x);
+        };
+    }
+
+    None
+}
 
 fn main() {
-    let path = current_dir().unwrap();
+    let arg_list: Vec<String> = args().collect();
+    let config = Config::new(&arg_list);
 
-    let result = find_root(&path, CONFIG_NAME).expect("Not found");
+    let cwd = current_dir().unwrap();
 
-    println!("Found here: {}", result.display());
+    let root = find_root(&cwd, CONFIG_NAME).expect("Project root not found, no tp.toml");
+
+    println!("Found here: {}", root.display());
+    println!("Searching for {}", config.query);
+
+    println!("{:?}", find_match(&root, &config.query))
+}
+
+struct Config {
+    query: String,
+}
+
+impl Config {
+    fn new(query: &[String]) -> Config {
+        Config {
+            query: query.get(1).expect("Incorrect file query").clone(),
+        }
+    }
 }
