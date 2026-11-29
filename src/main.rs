@@ -48,10 +48,14 @@ fn main() {
 
     let root = find_root(&cwd, CONFIG_NAME).expect("Project root not found, no tp.toml");
 
-    println!("Found here: {}", root.display());
-    println!("Searching for {}", config.query);
+    match find_match(&root, &config.query) {
+        Some(x) => {
+            println!("== Wooosh ==>");
+            println!("{}", x.display());
+        },
+        None => eprintln!("File '{}' not found in project directory.", config.query)
+    }
 
-    println!("{:?}", find_match(&root, &config.query))
 }
 
 struct Config {
