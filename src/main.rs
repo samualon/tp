@@ -6,7 +6,7 @@ const CONFIG_NAME: &str = "tp.toml";
 
 /// Navigates up through directories from cwd to find the project root
 /// identified by the *tp.toml* file.
-/// 
+///
 /// Returns an Option<PathBuf> of this location.
 fn find_root(start: &Path, config_name: &str) -> Option<PathBuf> {
     start
@@ -18,7 +18,7 @@ fn find_root(start: &Path, config_name: &str) -> Option<PathBuf> {
 /// Takes in the root &Path and the search query &str to find
 /// recursively search through directories and files under the
 /// root that match the query by name.
-/// 
+///
 /// Returns an Option<PathBuf> of this file's or folder's location.
 fn find_match(root: &Path, query: &str) -> Option<PathBuf> {
     // For each DirEntry in the given directory.
@@ -75,13 +75,13 @@ fn main() {
     // Define the tp target based on the input argument.
     let target = match config.query.as_str() {
         "/" => Some(root),
-        _ => find_match(&root, &config.query)
+        _ => find_match(&root, &config.query),
     };
-    
+
     // Final output for cd.
     match target {
         Some(path) => output_target(&path),
-        None => eprintln!("File '{}' not found in project directory.", config.query)
+        None => eprintln!("File '{}' not found in project directory.", config.query),
     };
 }
 
