@@ -40,6 +40,11 @@ fn find_match(root: &Path, query: &str) -> Option<PathBuf> {
     None
 }
 
+fn output_target(target: &Path) {
+    eprintln!("== Wooosh ==>");
+    println!("{}", target.display());
+}
+
 fn main() {
     let arg_list: Vec<String> = args().collect();
     let config = Config::new(&arg_list);
@@ -48,14 +53,15 @@ fn main() {
 
     let root = find_root(&cwd, CONFIG_NAME).expect("Project root not found, no tp.toml");
 
-    match find_match(&root, &config.query) {
-        Some(x) => {
-            eprintln!("== Wooosh ==>");
-            println!("{}", x.display());
-        },
+    let target = match config.query.as_str() {
+        "/" => Some(root),
+        _ => find_match(&root, &config.query)
+    };
+    
+    match target {
+        Some(path) => output_target(&path),
         None => eprintln!("File '{}' not found in project directory.", config.query)
-    }
-
+    };
 }
 
 struct Config {
