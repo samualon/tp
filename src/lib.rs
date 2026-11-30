@@ -61,6 +61,7 @@ fn output_target(target: &Path) {
     println!("{}", target.display());
 }
 
+/// Runs the program's logic.
 pub fn run(cfg: &Config) {
     // Assign the *tp.toml* location to root.
     let root = find_root(&cfg.cwd, CONFIG_NAME).expect("Project root not found, no tp.toml");
@@ -81,15 +82,15 @@ pub fn run(cfg: &Config) {
 /// Contains the config relevant to the current tp execution.
 pub struct Config {
     query: String,
-    cwd: PathBuf
+    cwd: PathBuf,
 }
 
 impl Config {
     /// Constructor for the Config struct.
-    pub fn new(query: &[String], cwd: PathBuf) -> Config {
+    pub fn new(arg_list: &[String], cwd: PathBuf) -> Config {
         Config {
-            query: query.get(1).expect("Incorrect query argument!").clone(),
-            cwd: cwd
+            query: arg_list.get(1).expect("Incorrect query argument!").clone(),
+            cwd,
         }
     }
 }
