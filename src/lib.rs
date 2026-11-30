@@ -1,3 +1,4 @@
+use anyhow::{Result, anyhow};
 use std::fs::read_dir;
 use std::path::{Path, PathBuf};
 
@@ -6,12 +7,13 @@ const CONFIG_NAME: &str = "tp.toml";
 /// Navigates up through directories from cwd to find the project root
 /// identified by the *tp.toml* file.
 ///
-/// Returns an Option<PathBuf> of this location.
-fn find_root(start: &Path, config_name: &str) -> Option<PathBuf> {
+/// Returns an Result<PathBuf> of this location.
+fn find_root(start: &Path, config_name: &str) -> Result<PathBuf> {
     start
         .ancestors()
         .find(|dir| dir.join(config_name).is_file())
         .map(|dir| dir.to_path_buf())
+        .ok_or_else(|| anyhow!("No '{}' file found.", config_name))
 }
 
 /// Takes in the root &Path and the search query &str to find
@@ -45,7 +47,8 @@ fn find_match(root: &Path, query: &str) -> Option<PathBuf> {
         };
 
         // If a directory doesn't match, search it recursively too.
-        if path.is_dir()
+        let Ok(ft) = entry.file_type() else { continue };
+        if ft.is_dir()
             && let Some(x) = find_match(&path, query)
         {
             return Some(x);
@@ -62,21 +65,20 @@ fn output_target(target: &Path) {
 }
 
 /// Runs the program's logic.
-pub fn run(cfg: &Config) {
+pub fn run(cfg: &Config) -> Result<()> {
     // Assign the *tp.toml* location to root.
-    let root = find_root(&cfg.cwd, CONFIG_NAME).expect("Project root not found, no tp.toml");
+    let root = find_root(&cfg.cwd, CONFIG_NAME)?;
 
     // Define the tp target based on the input argument.
     let target = match cfg.query.as_str() {
         "/" => Some(root),
         _ => find_match(&root, &cfg.query),
-    };
+    }
+    .ok_or_else(|| anyhow!("File '{}' not found in project directory.", cfg.query))?;
 
-    // Final output for cd.
-    match target {
-        Some(path) => output_target(&path),
-        None => eprintln!("File '{}' not found in project directory.", cfg.query),
-    };
+    output_target(&target);
+
+    Ok(())
 }
 
 /// Contains the config relevant to the current tp execution.
@@ -87,11 +89,16 @@ pub struct Config {
 
 impl Config {
     /// Constructor for the Config struct.
-    pub fn new(arg_list: &[String], cwd: PathBuf) -> Config {
-        Config {
-            query: arg_list.get(1).expect("Incorrect query argument!").clone(),
+    pub fn new(arg_list: &[String], cwd: PathBuf) -> Result<Config> {
+        let conf = Config {
+            query: arg_list
+                .get(1)
+                .ok_or_else(|| anyhow!("Usage: tp <name>"))?
+                .clone(),
             cwd,
-        }
+        };
+
+        Ok(conf)
     }
 }
 
@@ -106,10 +113,18 @@ mod tests {
         let arg_list = vec!["tp".to_string(), "src".to_string()];
         let cwd = PathBuf::from("/tmp/project");
 
-        let config = Config::new(&arg_list, cwd.clone());
+        let config = Config::new(&arg_list, cwd.clone()).unwrap();
 
         assert_eq!(config.query, "src");
         assert_eq!(config.cwd, cwd);
+    }
+
+    #[test]
+    fn config_fails_without_query() {
+        let arg_list = vec!["tp".to_string()];
+        let cwd = PathBuf::from("/tmp/project");
+
+        assert!(Config::new(&arg_list, cwd).is_err())
     }
 
     #[test]
@@ -117,9 +132,9 @@ mod tests {
         let project = tempdir().unwrap();
         fs::write(project.path().join("tp.toml"), "").unwrap();
 
-        let found = find_root(project.path(), "tp.toml");
+        let found = find_root(project.path(), "tp.toml").unwrap();
 
-        assert_eq!(found, Some(project.path().to_path_buf()));
+        assert_eq!(found, project.path().to_path_buf());
     }
 
     #[test]
@@ -135,9 +150,9 @@ mod tests {
         fs::create_dir_all(project.join("src").join("lexer")).unwrap();
         fs::write(project.join("tp.toml"), "").unwrap();
 
-        let found = find_root(&start, "tp.toml");
+        let found = find_root(&start, "tp.toml").unwrap();
 
-        assert_eq!(found, Some(project));
+        assert_eq!(found, project);
     }
 
     #[test]
@@ -152,9 +167,28 @@ mod tests {
         fs::create_dir_all(project.join("assets")).unwrap();
         fs::create_dir_all(project.join("src").join("lexer")).unwrap();
 
-        let found = find_root(&project, "tp.toml");
+        assert!(find_root(&project, "tp.toml").is_err());
+    }
 
-        assert_eq!(found, None);
+    #[test]
+    fn query_not_found() {
+        let sandbox = tempdir().unwrap();
+
+        let project = sandbox.path().join("project");
+        let start = project.join("src").join("parser").join("nested");
+
+        fs::create_dir_all(&start).unwrap();
+        fs::create_dir_all(project.join("docs")).unwrap();
+        fs::create_dir_all(project.join("assets")).unwrap();
+        fs::create_dir_all(project.join("src").join("lexer")).unwrap();
+        fs::write(project.join("tp.toml"), "").unwrap();
+
+        let config = Config {
+            query: "nope".to_string(),
+            cwd: start,
+        };
+
+        assert!(run(&config).is_err());
     }
 
     #[test]
