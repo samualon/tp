@@ -94,3 +94,19 @@ impl Config {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn config_stores_parameters() {
+        let arg_list = vec!["tp".to_string(), "src".to_string()];
+        let cwd = PathBuf::from("/tmp/project");
+
+        let config = Config::new(&arg_list, cwd.clone());
+
+        assert_eq!(config.query, "src");
+        assert_eq!(config.cwd, cwd);
+    }
+}
