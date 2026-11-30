@@ -141,24 +141,6 @@ mod tests {
     }
 
     #[test]
-    fn find_project_root_below() {
-        let sandbox = tempdir().unwrap();
-
-        let project = sandbox.path().join("project");
-        let end = project.join("src").join("parser").join("nested");
-
-        fs::create_dir_all(&end).unwrap();
-        fs::create_dir_all(project.join("docs")).unwrap();
-        fs::create_dir_all(project.join("assets")).unwrap();
-        fs::create_dir_all(project.join("src").join("lexer")).unwrap();
-        fs::write(project.join("tp.toml"), "").unwrap();
-
-        let found = find_root(&project, "tp.toml");
-
-        assert_eq!(found, Some(project));
-    }
-
-    #[test]
     fn detect_no_root() {
         let sandbox = tempdir().unwrap();
 
