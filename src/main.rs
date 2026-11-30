@@ -62,39 +62,45 @@ fn output_target(target: &Path) {
     println!("{}", target.display());
 }
 
-fn main() {
-    // Load env arguments into a config.
-    let arg_list: Vec<String> = args().collect();
-    let config = Config::new(&arg_list);
-
-    let cwd = current_dir().unwrap();
-
+fn run(cfg: &Config) {
     // Assign the *tp.toml* location to root.
-    let root = find_root(&cwd, CONFIG_NAME).expect("Project root not found, no tp.toml");
+    let root = find_root(&cfg.cwd, CONFIG_NAME).expect("Project root not found, no tp.toml");
 
     // Define the tp target based on the input argument.
-    let target = match config.query.as_str() {
+    let target = match cfg.query.as_str() {
         "/" => Some(root),
-        _ => find_match(&root, &config.query),
+        _ => find_match(&root, &cfg.query),
     };
 
     // Final output for cd.
     match target {
         Some(path) => output_target(&path),
-        None => eprintln!("File '{}' not found in project directory.", config.query),
+        None => eprintln!("File '{}' not found in project directory.", cfg.query),
     };
+}
+
+fn main() {
+    // Construct run config.
+    let arg_list: Vec<String> = args().collect();
+    let cwd = current_dir().unwrap();
+    let config = Config::new(&arg_list, cwd);
+
+    // Execute run with config.
+    run(&config);
 }
 
 /// Contains the config relevant to the current tp execution.
 struct Config {
     query: String,
+    cwd: PathBuf
 }
 
 impl Config {
     /// Constructor for the Config struct.
-    fn new(query: &[String]) -> Config {
+    fn new(query: &[String], cwd: PathBuf) -> Config {
         Config {
             query: query.get(1).expect("Incorrect query argument!").clone(),
+            cwd: cwd
         }
     }
 }
