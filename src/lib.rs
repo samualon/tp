@@ -45,7 +45,8 @@ fn find_match(root: &Path, query: &str) -> Option<PathBuf> {
         };
 
         // If a directory doesn't match, search it recursively too.
-        if path.is_dir()
+        let Ok(ft) = entry.file_type() else { continue };
+        if ft.is_dir()
             && let Some(x) = find_match(&path, query)
         {
             return Some(x);
