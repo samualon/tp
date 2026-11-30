@@ -94,3 +94,105 @@ impl Config {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use tempfile::tempdir;
+
+    #[test]
+    fn config_stores_parameters() {
+        let arg_list = vec!["tp".to_string(), "src".to_string()];
+        let cwd = PathBuf::from("/tmp/project");
+
+        let config = Config::new(&arg_list, cwd.clone());
+
+        assert_eq!(config.query, "src");
+        assert_eq!(config.cwd, cwd);
+    }
+
+    #[test]
+    fn find_project_root() {
+        let project = tempdir().unwrap();
+        fs::write(project.path().join("tp.toml"), "").unwrap();
+
+        let found = find_root(project.path(), "tp.toml");
+
+        assert_eq!(found, Some(project.path().to_path_buf()));
+    }
+
+    #[test]
+    fn find_project_root_above() {
+        let sandbox = tempdir().unwrap();
+
+        let project = sandbox.path().join("project");
+        let start = project.join("src").join("parser").join("nested");
+
+        fs::create_dir_all(&start).unwrap();
+        fs::create_dir_all(project.join("docs")).unwrap();
+        fs::create_dir_all(project.join("assets")).unwrap();
+        fs::create_dir_all(project.join("src").join("lexer")).unwrap();
+        fs::write(project.join("tp.toml"), "").unwrap();
+
+        let found = find_root(&start, "tp.toml");
+
+        assert_eq!(found, Some(project));
+    }
+
+    #[test]
+    fn detect_no_root() {
+        let sandbox = tempdir().unwrap();
+
+        let project = sandbox.path().join("project");
+        let start = project.join("src").join("parser").join("nested");
+
+        fs::create_dir_all(&start).unwrap();
+        fs::create_dir_all(project.join("docs")).unwrap();
+        fs::create_dir_all(project.join("assets")).unwrap();
+        fs::create_dir_all(project.join("src").join("lexer")).unwrap();
+
+        let found = find_root(&project, "tp.toml");
+
+        assert_eq!(found, None);
+    }
+
+    #[test]
+    fn finds_matching_dir() {
+        let sandbox = tempdir().unwrap();
+
+        let project = sandbox.path().join("project");
+        let start = project.join("src").join("parser").join("nested");
+
+        fs::create_dir_all(&start).unwrap();
+        fs::create_dir_all(project.join("docs")).unwrap();
+        fs::create_dir_all(project.join("assets")).unwrap();
+        fs::create_dir_all(project.join("src").join("lexer")).unwrap();
+
+        let found = find_match(&project, "lexer");
+
+        assert_eq!(found, Some(project.join("src").join("lexer")));
+    }
+
+    #[test]
+    fn finds_matching_file() {
+        let sandbox = tempdir().unwrap();
+
+        let project = sandbox.path().join("project");
+        let start = project.join("src").join("parser").join("nested");
+
+        fs::create_dir_all(&start).unwrap();
+        fs::create_dir_all(project.join("docs")).unwrap();
+        fs::create_dir_all(project.join("assets")).unwrap();
+        fs::create_dir_all(project.join("src").join("lexer")).unwrap();
+        fs::write(
+            project.join("src").join("lexer").join("test.txt"),
+            "test content",
+        )
+        .unwrap();
+
+        let found = find_match(&project, "test.txt");
+
+        assert_eq!(found, Some(project.join("src").join("lexer")));
+    }
+}
