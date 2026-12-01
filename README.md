@@ -1,6 +1,6 @@
 # tp
 
-**Teleport to a directory in your project.**
+**Teleport instantly to any directory in your project.**
 
 [![GitHub release](https://img.shields.io/github/v/release/samualon/tp?style=flat-square)](https://github.com/samualon/tp/releases)
 ![Rust](https://img.shields.io/badge/Rust-edition%202024-000000?style=flat-square&logo=rust&logoColor=white)
@@ -11,13 +11,24 @@ The search never leaves the project. The boundary is the nearest `tp.toml` above
 
 No history database, no daemon, no background index. One binary, one marker file, and a few lines of shell. It is a Rust utility for people who live in a shell.
 
-## Why another directory jumper?
+## Why tp?
 
-Tools like `zoxide` and `autojump` learn from your history and can jump anywhere. `fzf` lets you pick interactively. `tp` answers a narrower, deterministic question:
+History-based jumpers like `zoxide` and `autojump` can only take you where
+you've already been, and they rank guesses by how often you went there. That's
+great for reaching a project, but inside one it turns into a gamble: `z src`
+might land you in a different repo's `src`.
 
-> Where in this project is this name?
+`tp` asks a different question: *where in this project is this name?*
 
-The answer is read from the project tree on every run, not from a database. That makes `tp` predictable and keeps it from growing state, ranking rules, and pruning logic.
+- **Works on day one.** Cloned a repo a minute ago? `tp` already knows every
+  directory in it. There's no history to build up first.
+- **Same answer every time.** `tp src` always means this project's `src`,
+  never one from another repo you visited more often.
+- **Nothing to maintain.** No database to grow, prune or corrupt, no daemon,
+  no ranking rules. The project tree is the source of truth.
+- **Can't wander off.** The search stops at the `tp.toml` boundary.
+
+Use `zoxide` to get to the project, and `tp` to move around inside it.
 
 ## Features
 
@@ -25,7 +36,7 @@ The answer is read from the project tree on every run, not from a database. That
 - **Files and directories.** A matching directory is the target. A matching file resolves to the directory that contains it.
 - **Root shortcut.** `tp /` jumps to the project root.
 - **Shell-friendly output.** The target path goes to stdout. Messages and errors go to stderr.
-- **Standard library only.** No runtime dependencies.
+- **User-friendly menu.** For multiple matches, a selection menu that allows Vim-like navigation appears.
 
 ## Requirements
 
@@ -73,8 +84,6 @@ function tp
 end
 ```
 
-The empty-output check matters. When nothing matches, `tp` prints an error to stderr and no path. On some shells, `cd ""` would send you home instead.
-
 Reload your shell configuration or open a new terminal.
 
 ## Set up a project
@@ -84,17 +93,13 @@ Mark the project root with an empty `tp.toml`:
 ```sh
 cd ~/code/myproject
 touch tp.toml
-git add tp.toml
 ```
 
-Commit the marker so the project scope travels with the repository.
-
-In 0.1.0 the file only marks the root. Configuration keys come later.
+In the current version the file only marks the project root. Configuration keys come later.
 
 ## Usage
 
 ```console
-$ cd ~/code/myproject
 $ tp src
 == Wooosh ==>
 $ pwd
@@ -110,6 +115,15 @@ $ pwd
 /home/you/code/myproject/src
 ```
 
+On multiple matches, a selection menu is shown:
+```console
+$ tp wheel
+Select a match for 'wheel' (3 found, q/ESC to cancel):
+  myproject    (file 'wheel')
+  myproject/assets/cars/wheel
+> myproject/assets/trains      (file 'wheel')
+```
+
 Jump back to the project root:
 
 ```console
@@ -119,44 +133,12 @@ $ pwd
 /home/you/code/myproject
 ```
 
-The shell function captures stdout, so only the `Wooosh` banner appears in the terminal. To get the path itself, bypass the function:
-
-```sh
-vim "$(command tp src)/main.rs"
-```
-
-## Matching rules
-
-- Names are matched exactly and case-sensitively. `tp src` works. `tp src/parser` does not.
-- A matching directory is returned as the target.
-- A matching file returns its containing directory.
-- The search is depth-first and stops at the first match. Directory order is whatever the filesystem returns; it is not sorted.
-- The project boundary is the nearest ancestor containing `tp.toml`. `tp` never searches outside it.
-- `tp /` is reserved for the project root.
-- Entries whose names are not valid UTF-8 are skipped.
-
 ## Current limitations
 
-Version 0.1.0 is intentionally small.
-
-- First match only. There is no selection menu yet.
-- Exact names only. No fuzzy matching.
-- `tp.toml` is only a marker. Aliases, ignore lists, and depth limits are not implemented.
+- Exact names only. No fuzzy matching (yet).
+- `tp.toml` is only a marker. Aliases, ignore lists, sorting, and depth limits are not implemented.
 - `.gitignore` is not consulted. Directories such as `target/` and `node_modules/` are searched if they are inside the project.
-- Not-found still exits with status 0 in 0.1.0. The shell functions above check for empty output instead.
-- Symlinks are followed as directories. A recursive symlink can make the walk loop.
 - Linux is the tested platform.
-
-## Roadmap
-
-- `tp.toml` configuration: aliases, ignore lists, depth limit
-- `.gitignore`-aware traversal
-- Interactive selection when several names match
-- `clap`-based `--help` and `--version`
-- Proper exit codes
-- Man page and shell completions
-- Test suite and CI
-- Prebuilt release binaries
 
 ## Development
 
