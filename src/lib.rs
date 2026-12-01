@@ -14,7 +14,7 @@ fn find_root(start: &Path, config_name: &str) -> Result<PathBuf> {
         .ancestors()
         .find(|dir| dir.join(config_name).is_file())
         .map(|dir| dir.to_path_buf())
-        .ok_or_else(|| anyhow!("No '{}' file found.", config_name))
+        .ok_or_else(|| anyhow!("no {} found at or above {}", config_name, start.display()))
 }
 
 /// Takes in the root &Path and the search query &str to find
@@ -65,6 +65,14 @@ fn find_matches(root: &Path, query: &str) -> Option<Vec<(String, PathBuf, DirEnt
     }
 }
 
+fn display_path(root: &Path, target: &Path) -> PathBuf {
+    let Some(base) = root.parent() else {
+        return target.to_path_buf();
+    };
+
+    target.strip_prefix(base).unwrap_or(target).to_path_buf()
+}
+
 /// Outputs the target directory path with a 'wooosh'.
 fn output_target(target: &Path) {
     eprintln!("\n == Wooosh ==>");
@@ -78,10 +86,10 @@ pub fn run(cfg: &Config) -> Result<()> {
 
     // Define the tp target based on the input argument.
     let mut targets = match cfg.query.as_str() {
-        "/" => Some(vec![("/".to_string(), root, DirEntryType::Directory)]),
+        "/" => Some(vec![("/".to_string(), root.clone(), DirEntryType::Directory)]),
         _ => find_matches(&root, &cfg.query),
     }
-    .ok_or_else(|| anyhow!("File or directory '{}' not found in project.", cfg.query))?;
+    .ok_or_else(|| anyhow!("no match for '{}' in {}", cfg.query, root.display()))?;
 
     // DirEntryType doesn't implement Ord traits. Force sort on Name and Path only.
     targets.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
@@ -94,16 +102,16 @@ pub fn run(cfg: &Config) -> Result<()> {
         for (name, path, entry_type) in &targets {
             match entry_type {
                 DirEntryType::File => {
-                    menu_entries.push(format!("F: {} - {}", name, path.join(name).display()))
+                    menu_entries.push(format!("{}\t(file '{}')", display_path(&root, &path).display(), name))
                 }
                 DirEntryType::Directory => {
-                    menu_entries.push(format!("D: {} - {}", name, path.display()))
+                    menu_entries.push(format!("{}", display_path(&root, &path).display()))
                 }
             };
         }
 
         let selection = Select::new()
-            .with_prompt("Select file or directory ('q' or 'ESC' to quit)")
+            .with_prompt(format!("Select a match for '{}' ({} found, q/ESC to cancel)", cfg.query, targets.len()))
             .items(&menu_entries)
             .interact_opt()?;
 
@@ -132,7 +140,7 @@ impl Config {
         let conf = Config {
             query: arg_list
                 .get(1)
-                .ok_or_else(|| anyhow!("Usage: tp <name>"))?
+                .ok_or_else(|| anyhow!("usage: tp <name>"))?
                 .clone(),
             cwd,
         };
