@@ -1,6 +1,7 @@
 use anyhow::{Result, anyhow};
 use std::fs::read_dir;
 use std::path::{Path, PathBuf};
+use dialoguer::Select;
 
 const CONFIG_NAME: &str = "tp.toml";
 
@@ -85,9 +86,27 @@ pub fn run(cfg: &Config) -> Result<()> {
 
     // // if more than 1 match --> show menu --> output_target(selected)
     // // else output_target(only match)
-    for (i, j) in target {
-        println!("Name: {}      Path: {:?}", i, j)
-    };
+    if targets.len() == 1 {
+        output_target(&targets[0].1);
+    } else {
+        let mut menu_entries: Vec<String> = Vec::new();
+
+        for (name, path) in &targets {
+            menu_entries.push(format!("📃 {} - {}", name, path.display()))
+        };
+
+        menu_entries.sort();
+
+        let selection = Select::new()
+            .with_prompt("Select file or directory ('q' or 'ESC' to quit)")
+            .items(&menu_entries)
+            .interact_opt()?;
+        
+        //println!("Choise: {}", menu_entries[selection]);
+        if let Some(x) = selection {
+            output_target(&targets.get(x).ok_or_else(|| anyhow!("Invalid item selected."))?.1);
+        };
+    }
 
     Ok(())
 }
