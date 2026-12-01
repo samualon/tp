@@ -1,7 +1,7 @@
 use anyhow::{Result, anyhow};
+use dialoguer::Select;
 use std::fs::read_dir;
 use std::path::{Path, PathBuf};
-use dialoguer::Select;
 
 const CONFIG_NAME: &str = "tp.toml";
 
@@ -21,8 +21,8 @@ fn find_root(start: &Path, config_name: &str) -> Result<PathBuf> {
 /// recursively search through directories and files under the
 /// root that match the query by name.
 ///
-/// Returns an Option<PathBuf> of this file's or folder's location.
-fn find_match(root: &Path, query: &str) -> Option<Vec<(String, PathBuf)>> {
+/// Returns an Option of a vec with matches of this file's or folder's location.
+fn find_matches(root: &Path, query: &str) -> Option<Vec<(String, PathBuf)>> {
     let mut matches: Vec<(String, PathBuf)> = Vec::new();
 
     // For each DirEntry in the given directory.
@@ -43,7 +43,7 @@ fn find_match(root: &Path, query: &str) -> Option<Vec<(String, PathBuf)>> {
         // If a file matches the query by name, return its path.
         if target_name == query {
             if path.is_dir() {
-                matches.push((target_name, path.clone()));                
+                matches.push((target_name, path.clone()));
             } else {
                 matches.push((target_name, root.to_path_buf()));
             };
@@ -52,22 +52,22 @@ fn find_match(root: &Path, query: &str) -> Option<Vec<(String, PathBuf)>> {
         // If a directory doesn't match, search it recursively too.
         let Ok(ft) = entry.file_type() else { continue };
         if ft.is_dir()
-            && let Some(x) = find_match(&path, query)
+            && let Some(x) = find_matches(&path, query)
         {
-            matches.extend(x.into_iter());
+            matches.extend(x);
         };
-    };
+    }
 
-    if matches.len() > 0 {
-        Some(matches)
-    } else {
+    if matches.is_empty() {
         None
+    } else {
+        Some(matches)
     }
 }
 
 /// Outputs the target directory path with a 'wooosh'.
 fn output_target(target: &Path) {
-    eprintln!("== Wooosh ==>");
+    eprintln!("\n == Wooosh ==>");
     println!("{}", target.display());
 }
 
@@ -78,11 +78,13 @@ pub fn run(cfg: &Config) -> Result<()> {
 
     // Define the tp target based on the input argument.
     // // target --> matches
-    let targets = match cfg.query.as_str() {
+    let mut targets = match cfg.query.as_str() {
         "/" => Some(vec![("/".to_string(), root)]),
-        _ => find_match(&root, &cfg.query),
+        _ => find_matches(&root, &cfg.query),
     }
-    .ok_or_else(|| anyhow!("File '{}' not found in project directory.", cfg.query))?;
+    .ok_or_else(|| anyhow!("File or directory '{}' not found in project.", cfg.query))?;
+
+    targets.sort();
 
     // // if more than 1 match --> show menu --> output_target(selected)
     // // else output_target(only match)
@@ -92,19 +94,26 @@ pub fn run(cfg: &Config) -> Result<()> {
         let mut menu_entries: Vec<String> = Vec::new();
 
         for (name, path) in &targets {
-            menu_entries.push(format!("📃 {} - {}", name, path.display()))
-        };
-
-        menu_entries.sort();
+            if path.join(name).is_file() {
+                menu_entries.push(format!("F: {} - {}", name, path.join(name).display()));
+            } else {
+                menu_entries.push(format!("D: {} - {}", name, path.display()));
+            };
+        }
 
         let selection = Select::new()
             .with_prompt("Select file or directory ('q' or 'ESC' to quit)")
             .items(&menu_entries)
             .interact_opt()?;
-        
+
         //println!("Choise: {}", menu_entries[selection]);
         if let Some(x) = selection {
-            output_target(&targets.get(x).ok_or_else(|| anyhow!("Invalid item selected."))?.1);
+            output_target(
+                &targets
+                    .get(x)
+                    .ok_or_else(|| anyhow!("Invalid item selected."))?
+                    .1,
+            );
         };
     }
 
@@ -233,7 +242,7 @@ mod tests {
         fs::create_dir_all(project.join("assets")).unwrap();
         fs::create_dir_all(project.join("src").join("lexer")).unwrap();
 
-        let found = find_match(&project, "lexer");
+        let found = find_matches(&project, "lexer");
 
         assert_eq!(found, Some(project.join("src").join("lexer")));
     }
@@ -255,7 +264,7 @@ mod tests {
         )
         .unwrap();
 
-        let found = find_match(&project, "test.txt");
+        let found = find_matches(&project, "test.txt");
 
         assert_eq!(found, Some(project.join("src").join("lexer")));
     }
