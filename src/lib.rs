@@ -22,8 +22,8 @@ fn find_root(start: &Path, config_name: &str) -> Result<PathBuf> {
 /// root that match the query by name.
 ///
 /// Returns an Option of a vec with matches of this file's or folder's location.
-fn find_matches(root: &Path, query: &str) -> Option<Vec<(String, PathBuf)>> {
-    let mut matches: Vec<(String, PathBuf)> = Vec::new();
+fn find_matches(root: &Path, query: &str) -> Option<Vec<(String, PathBuf, DirEntryType)>> {
+    let mut matches: Vec<(String, PathBuf, DirEntryType)> = Vec::new();
 
     // For each DirEntry in the given directory.
     for entry in read_dir(root).ok()? {
@@ -43,9 +43,9 @@ fn find_matches(root: &Path, query: &str) -> Option<Vec<(String, PathBuf)>> {
         // If a file matches the query by name, return its path.
         if target_name == query {
             if path.is_dir() {
-                matches.push((target_name, path.clone()));
+                matches.push((target_name, path.clone(), DirEntryType::Directory));
             } else {
-                matches.push((target_name, root.to_path_buf()));
+                matches.push((target_name, root.to_path_buf(), DirEntryType::File));
             };
         };
 
@@ -77,36 +77,32 @@ pub fn run(cfg: &Config) -> Result<()> {
     let root = find_root(&cfg.cwd, CONFIG_NAME)?;
 
     // Define the tp target based on the input argument.
-    // // target --> matches
     let mut targets = match cfg.query.as_str() {
-        "/" => Some(vec![("/".to_string(), root)]),
+        "/" => Some(vec![("/".to_string(), root, DirEntryType::Directory)]),
         _ => find_matches(&root, &cfg.query),
     }
     .ok_or_else(|| anyhow!("File or directory '{}' not found in project.", cfg.query))?;
 
-    targets.sort();
+    // DirEntryType doesn't implement Ord traits. Force sort on Name and Path only.
+    targets.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
 
-    // // if more than 1 match --> show menu --> output_target(selected)
-    // // else output_target(only match)
     if targets.len() == 1 {
         output_target(&targets[0].1);
     } else {
         let mut menu_entries: Vec<String> = Vec::new();
 
-        for (name, path) in &targets {
-            if path.join(name).is_file() {
-                menu_entries.push(format!("F: {} - {}", name, path.join(name).display()));
-            } else {
-                menu_entries.push(format!("D: {} - {}", name, path.display()));
+        for (name, path, entry_type) in &targets {
+            match entry_type {
+                DirEntryType::File => menu_entries.push(format!("F: {} - {}", name, path.join(name).display())),
+                DirEntryType::Directory => menu_entries.push(format!("D: {} - {}", name, path.display()))
             };
-        }
+        };
 
         let selection = Select::new()
             .with_prompt("Select file or directory ('q' or 'ESC' to quit)")
             .items(&menu_entries)
             .interact_opt()?;
 
-        //println!("Choise: {}", menu_entries[selection]);
         if let Some(x) = selection {
             output_target(
                 &targets
@@ -140,6 +136,12 @@ impl Config {
         Ok(conf)
     }
 }
+
+enum DirEntryType {
+    File,
+    Directory
+}
+
 
 #[cfg(test)]
 mod tests {
