@@ -21,7 +21,9 @@ fn find_root(start: &Path, config_name: &str) -> Result<PathBuf> {
 /// root that match the query by name.
 ///
 /// Returns an Option<PathBuf> of this file's or folder's location.
-fn find_match(root: &Path, query: &str) -> Option<PathBuf> {
+fn find_match(root: &Path, query: &str) -> Option<Vec<(String, PathBuf)>> {
+    let mut matches: Vec<(String, PathBuf)> = Vec::new();
+
     // For each DirEntry in the given directory.
     for entry in read_dir(root).ok()? {
         // Extract the DirEntry if valid.
@@ -31,18 +33,18 @@ fn find_match(root: &Path, query: &str) -> Option<PathBuf> {
 
         // Extract the path of the current entry.
         let path = entry.path();
-        // Extract the file name of the current entry.
-        let Ok(file_name) = entry.file_name().into_string() else {
+        // Extract the target name of the current entry.
+        let Ok(target_name) = entry.file_name().into_string() else {
             continue;
         };
 
         // If a directory matches the query by name, return its path.
         // If a file matches the query by name, return its path.
-        if file_name == query {
+        if target_name == query {
             if path.is_dir() {
-                return Some(path);
+                matches.push((target_name, path.clone()));                
             } else {
-                return Some(root.to_path_buf());
+                matches.push((target_name, root.to_path_buf()));
             };
         };
 
@@ -51,11 +53,15 @@ fn find_match(root: &Path, query: &str) -> Option<PathBuf> {
         if ft.is_dir()
             && let Some(x) = find_match(&path, query)
         {
-            return Some(x);
+            matches.extend(x.into_iter());
         };
-    }
+    };
 
-    None
+    if matches.len() > 0 {
+        Some(matches)
+    } else {
+        None
+    }
 }
 
 /// Outputs the target directory path with a 'wooosh'.
@@ -70,13 +76,18 @@ pub fn run(cfg: &Config) -> Result<()> {
     let root = find_root(&cfg.cwd, CONFIG_NAME)?;
 
     // Define the tp target based on the input argument.
-    let target = match cfg.query.as_str() {
-        "/" => Some(root),
+    // // target --> matches
+    let targets = match cfg.query.as_str() {
+        "/" => Some(vec![("/".to_string(), root)]),
         _ => find_match(&root, &cfg.query),
     }
     .ok_or_else(|| anyhow!("File '{}' not found in project directory.", cfg.query))?;
 
-    output_target(&target);
+    // // if more than 1 match --> show menu --> output_target(selected)
+    // // else output_target(only match)
+    for (i, j) in target {
+        println!("Name: {}      Path: {:?}", i, j)
+    };
 
     Ok(())
 }
