@@ -93,10 +93,14 @@ pub fn run(cfg: &Config) -> Result<()> {
 
         for (name, path, entry_type) in &targets {
             match entry_type {
-                DirEntryType::File => menu_entries.push(format!("F: {} - {}", name, path.join(name).display())),
-                DirEntryType::Directory => menu_entries.push(format!("D: {} - {}", name, path.display()))
+                DirEntryType::File => {
+                    menu_entries.push(format!("F: {} - {}", name, path.join(name).display()))
+                }
+                DirEntryType::Directory => {
+                    menu_entries.push(format!("D: {} - {}", name, path.display()))
+                }
             };
-        };
+        }
 
         let selection = Select::new()
             .with_prompt("Select file or directory ('q' or 'ESC' to quit)")
@@ -139,9 +143,8 @@ impl Config {
 
 enum DirEntryType {
     File,
-    Directory
+    Directory,
 }
-
 
 #[cfg(test)]
 mod tests {
