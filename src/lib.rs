@@ -3,6 +3,9 @@ use dialoguer::Select;
 use std::fs::read_dir;
 use std::path::{Path, PathBuf};
 
+mod config;
+pub use config::Config;
+
 const CONFIG_NAME: &str = "tp.toml";
 
 /// Navigates up through directories from cwd to find the project root
@@ -80,7 +83,7 @@ fn output_target(target: &Path) {
 }
 
 /// Runs the program's logic.
-pub fn run(cfg: &Config) -> Result<()> {
+pub fn run(cfg: &config::Config) -> Result<()> {
     // Assign the *tp.toml* location to root.
     let root = find_root(&cfg.cwd, CONFIG_NAME)?;
 
@@ -138,27 +141,6 @@ pub fn run(cfg: &Config) -> Result<()> {
     Ok(())
 }
 
-/// Contains the config relevant to the current tp execution.
-pub struct Config {
-    query: String,
-    cwd: PathBuf,
-}
-
-impl Config {
-    /// Constructor for the Config struct.
-    pub fn new(arg_list: &[String], cwd: PathBuf) -> Result<Config> {
-        let conf = Config {
-            query: arg_list
-                .get(1)
-                .ok_or_else(|| anyhow!("usage: tp <name>"))?
-                .clone(),
-            cwd,
-        };
-
-        Ok(conf)
-    }
-}
-
 enum DirEntryType {
     File,
     Directory,
@@ -169,25 +151,6 @@ mod tests {
     use super::*;
     use std::fs;
     use tempfile::tempdir;
-
-    #[test]
-    fn config_stores_parameters() {
-        let arg_list = vec!["tp".to_string(), "src".to_string()];
-        let cwd = PathBuf::from("/tmp/project");
-
-        let config = Config::new(&arg_list, cwd.clone()).unwrap();
-
-        assert_eq!(config.query, "src");
-        assert_eq!(config.cwd, cwd);
-    }
-
-    #[test]
-    fn config_fails_without_query() {
-        let arg_list = vec!["tp".to_string()];
-        let cwd = PathBuf::from("/tmp/project");
-
-        assert!(Config::new(&arg_list, cwd).is_err())
-    }
 
     #[test]
     fn find_project_root() {
@@ -245,7 +208,7 @@ mod tests {
         fs::create_dir_all(project.join("src").join("lexer")).unwrap();
         fs::write(project.join("tp.toml"), "").unwrap();
 
-        let config = Config {
+        let config = config::Config {
             query: "nope".to_string(),
             cwd: start,
         };
