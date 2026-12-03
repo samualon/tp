@@ -1,5 +1,5 @@
-use std::path::PathBuf;
 use anyhow::{Result, anyhow};
+use std::path::PathBuf;
 
 /// Contains the config relevant to the current tp execution.
 pub struct Config {

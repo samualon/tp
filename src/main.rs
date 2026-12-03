@@ -1,8 +1,7 @@
 use anyhow::Result;
 use std::env::{args, current_dir};
 
-use tp::Config;
-use tp::run;
+use tp::{Config, run};
 
 fn main() -> Result<()> {
     // Construct run config.

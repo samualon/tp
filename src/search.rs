@@ -1,0 +1,198 @@
+use anyhow::{Result, anyhow};
+use std::fs::read_dir;
+use std::path::{Path, PathBuf};
+
+/// Navigates up through directories from cwd to find the project root
+/// identified by the *tp.toml* file.
+///
+/// Returns an Result<PathBuf> of this location.
+pub(crate) fn find_root(start: &Path, config_name: &str) -> Result<PathBuf> {
+    start
+        .ancestors()
+        .find(|dir| dir.join(config_name).is_file())
+        .map(|dir| dir.to_path_buf())
+        .ok_or_else(|| anyhow!("no {} found at or above {}", config_name, start.display()))
+}
+
+/// Takes in the root &Path and the search query &str to find
+/// recursively search through directories and files under the
+/// root that match the query by name.
+///
+/// Returns an Option of a vec with matches of this file's or folder's location.
+pub(crate) fn find_matches(
+    root: &Path,
+    query: &str,
+) -> Option<Vec<(String, PathBuf, DirEntryType)>> {
+    let mut matches: Vec<(String, PathBuf, DirEntryType)> = Vec::new();
+
+    // For each DirEntry in the given directory.
+    for entry in read_dir(root).ok()? {
+        // Extract the DirEntry if valid.
+        let Ok(entry) = entry else {
+            continue;
+        };
+
+        // Extract the path of the current entry.
+        let path = entry.path();
+        // Extract the target name of the current entry.
+        let Ok(target_name) = entry.file_name().into_string() else {
+            continue;
+        };
+
+        // If a directory matches the query by name, return its path.
+        // If a file matches the query by name, return its path.
+        if target_name == query {
+            if path.is_dir() {
+                matches.push((target_name, path.clone(), DirEntryType::Directory));
+            } else {
+                matches.push((target_name, root.to_path_buf(), DirEntryType::File));
+            };
+        };
+
+        // If a directory doesn't match, search it recursively too.
+        let Ok(ft) = entry.file_type() else { continue };
+        if ft.is_dir()
+            && let Some(x) = find_matches(&path, query)
+        {
+            matches.extend(x);
+        };
+    }
+
+    if matches.is_empty() {
+        None
+    } else {
+        Some(matches)
+    }
+}
+
+pub(crate) enum DirEntryType {
+    File,
+    Directory,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use tempfile::tempdir;
+
+    #[test]
+    fn find_project_root() {
+        let project = tempdir().unwrap();
+        fs::write(project.path().join("tp.toml"), "").unwrap();
+
+        let found = find_root(project.path(), "tp.toml").unwrap();
+
+        assert_eq!(found, project.path().to_path_buf());
+    }
+
+    #[test]
+    fn find_project_root_above() {
+        let sandbox = tempdir().unwrap();
+
+        let project = sandbox.path().join("project");
+        let start = project.join("src").join("parser").join("nested");
+
+        fs::create_dir_all(&start).unwrap();
+        fs::create_dir_all(project.join("docs")).unwrap();
+        fs::create_dir_all(project.join("assets")).unwrap();
+        fs::create_dir_all(project.join("src").join("lexer")).unwrap();
+        fs::write(project.join("tp.toml"), "").unwrap();
+
+        let found = find_root(&start, "tp.toml").unwrap();
+
+        assert_eq!(found, project);
+    }
+
+    #[test]
+    fn detect_no_root() {
+        let sandbox = tempdir().unwrap();
+
+        let project = sandbox.path().join("project");
+        let start = project.join("src").join("parser").join("nested");
+
+        fs::create_dir_all(&start).unwrap();
+        fs::create_dir_all(project.join("docs")).unwrap();
+        fs::create_dir_all(project.join("assets")).unwrap();
+        fs::create_dir_all(project.join("src").join("lexer")).unwrap();
+
+        assert!(find_root(&project, "tp.toml").is_err());
+    }
+
+    #[test]
+    fn finds_matching_dir() {
+        let sandbox = tempdir().unwrap();
+
+        let project = sandbox.path().join("project");
+        fs::create_dir_all(project.join("src").join("lexer")).unwrap();
+
+        let found = find_matches(&project, "lexer").unwrap();
+
+        assert_eq!(found.len(), 1);
+
+        let (name, path, kind) = found.into_iter().next().unwrap();
+
+        assert_eq!(name, "lexer");
+        assert_eq!(path, project.join("src").join("lexer"));
+        assert!(matches!(kind, DirEntryType::Directory));
+    }
+
+    #[test]
+    fn finds_matching_file() {
+        let sandbox = tempdir().unwrap();
+
+        let project = sandbox.path().join("project");
+        let parent = project.join("src").join("lexer");
+        fs::create_dir_all(&parent).unwrap();
+        fs::write(parent.join("test.txt"), "test content").unwrap();
+
+        let found = find_matches(&project, "test.txt").unwrap();
+
+        assert_eq!(found.len(), 1);
+
+        let (name, path, kind) = found.into_iter().next().unwrap();
+
+        assert_eq!(name, "test.txt");
+        assert_eq!(path, parent);
+        assert!(matches!(kind, DirEntryType::File));
+    }
+
+    #[test]
+    fn finds_multiple_matches() {
+        let sandbox = tempdir().unwrap();
+
+        let project = sandbox.path().join("project");
+        fs::create_dir_all(project.join("src").join("lexer")).unwrap();
+        fs::create_dir_all(project.join("tests").join("lexer")).unwrap();
+        fs::create_dir_all(project.join("docs")).unwrap();
+        fs::write(project.join("docs").join("lexer"), "").unwrap();
+
+        let found = find_matches(&project, "lexer").unwrap();
+
+        assert_eq!(found.len(), 3);
+
+        let mut directory_targets = Vec::new();
+        let mut file_targets = Vec::new();
+
+        for (name, path, kind) in found {
+            assert_eq!(name, "lexer");
+
+            match kind {
+                DirEntryType::Directory => directory_targets.push(path),
+                DirEntryType::File => file_targets.push(path),
+            }
+        }
+
+        directory_targets.sort();
+        file_targets.sort();
+
+        assert_eq!(
+            directory_targets,
+            vec![
+                project.join("src").join("lexer"),
+                project.join("tests").join("lexer"),
+            ]
+        );
+        assert_eq!(file_targets, vec![project.join("docs")]);
+    }
+}
