@@ -2,7 +2,7 @@ use anyhow::{Result, anyhow};
 
 mod config;
 mod search;
-mod ui;
+mod output;
 
 pub use config::Config;
 
@@ -28,7 +28,7 @@ pub fn run(cfg: &config::Config) -> Result<()> {
     // DirEntryType doesn't implement Ord traits. Force sort on Name and Path only.
     targets.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
 
-    ui::handle_ui(&cfg.query, targets, root)?;
+    output::handle_ui(&cfg.query, targets, root)?;
 
     Ok(())
 }
