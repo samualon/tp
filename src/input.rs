@@ -4,6 +4,29 @@ use crate::config::Config;
 use crate::input::RunType::Search;
 use crate::run;
 
+const HELP_TEXT: &str = "tp - project-scoped cd
+
+Usage:
+  tp [OPTIONS] [--] <NAME>
+  tp init <SHELL>
+
+Arguments:
+  <NAME>  Directory or file name to find inside the current project
+
+Options:
+  -h, --help     Print help
+  -V, --version  Print version
+  --             Treat the next argument as a literal name
+
+Commands:
+  init <SHELL>  Print shell integration for bash, zsh, or fish
+
+Examples:
+  tp src          Jump to the nearest directory named src
+  tp main.rs      Jump to the directory containing main.rs
+  tp /            Jump to the project root
+  tp -- -h        Search for a name that starts with '-'";
+
 pub struct RunArgs {
     arg_type: RunType,
     pub arg_list: Vec<String>,
@@ -58,7 +81,7 @@ pub fn handle_input(run_args: &RunArgs, cfg: &Config) -> Result<()> {
         }
         RunType::Search => run(cfg),
         RunType::Help => {
-            eprintln!("usage: tp <name>");
+            eprintln!("{}", HELP_TEXT);
             Ok(())
         }
         RunType::Version => {
