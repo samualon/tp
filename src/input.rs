@@ -41,20 +41,37 @@ pub fn parse_runargs(args: Vec<String>) -> Result<RunArg> {
         .ok_or_else(|| anyhow!("usage: tp <name>"))?;
 
     match arg {
-        "init" => Ok(RunArg::Init(
-            args.get(2)
-                .ok_or_else(|| anyhow!("no shell type given."))?
-                .to_string(),
-        )),
+        "init" => {
+            if args.len() > 3 {
+                return Err(anyhow!("usage: tp init <shell>"));
+            };
+
+            Ok(RunArg::Init(
+                args.get(2)
+                    .ok_or_else(|| anyhow!("no shell type given."))?
+                    .to_string(),
+            ))
+        }
         "-h" | "--help" => Ok(RunArg::Help),
         "-V" | "--version" => Ok(RunArg::Version),
-        "--" => Ok(RunArg::Search(
-            args.get(2)
-                .ok_or_else(|| anyhow!("usage: tp -- <literal name>"))?
-                .to_string(),
-        )),
+        "--" => {
+            if args.len() > 3 {
+                return Err(anyhow!("usage: tp -- <literal name>"));
+            };
+            Ok(RunArg::Search(
+                args.get(2)
+                    .ok_or_else(|| anyhow!("usage: tp -- <literal name>"))?
+                    .to_string(),
+            ))
+        }
         _ if arg.starts_with('-') => Err(anyhow!("unknown option '{}'", arg)),
-        _ => Ok(RunArg::Search(arg.to_string()))
+        _ => {
+            if args.len() > 2 {
+                return Err(anyhow!("usage: tp <name>"));
+            };
+
+            Ok(RunArg::Search(arg.to_string()))
+        }
     }
 }
 
@@ -160,5 +177,20 @@ mod tests {
         for flag in ["-x", "--unknown"] {
             assert!(parse_runargs(args(&["tp", flag])).is_err());
         }
+    }
+
+    #[test]
+    fn search_rejects_extra_argument() {
+        assert!(parse_runargs(args(&["tp", "src", "extra"])).is_err());
+    }
+
+    #[test]
+    fn init_rejects_extra_argument() {
+        assert!(parse_runargs(args(&["tp", "init", "bash", "extra"])).is_err());
+    }
+
+    #[test]
+    fn double_dash_rejects_extra_argument() {
+        assert!(parse_runargs(args(&["tp", "--", "src", "extra"])).is_err());
     }
 }
