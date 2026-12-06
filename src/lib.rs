@@ -1,34 +1,35 @@
+use std::path::PathBuf;
+
 use anyhow::{Result, anyhow};
 
-mod config;
+mod input;
+mod output;
 mod search;
-mod ui;
 
-pub use config::Config;
+pub use input::{RunArg, handle_input, parse_runargs};
 
 const CONFIG_NAME: &str = "tp.toml";
 
-/// Runs the program's logic.
-pub fn run(cfg: &config::Config) -> Result<()> {
+/// Runs the search logic.
+pub(crate) fn run(query: &str, cwd: PathBuf) -> Result<()> {
     // Assign the *tp.toml* location to root.
-    let root = search::find_root(&cfg.cwd, CONFIG_NAME)?;
+    let root = search::find_root(&cwd, CONFIG_NAME)?;
 
     // Define the tp target based on the input argument.
-    let mut targets: Vec<(String, std::path::PathBuf, search::DirEntryType)> =
-        match cfg.query.as_str() {
-            "/" => Some(vec![(
-                "/".to_string(),
-                root.clone(),
-                search::DirEntryType::Directory,
-            )]),
-            _ => search::find_matches(&root, &cfg.query),
-        }
-        .ok_or_else(|| anyhow!("no match for '{}' in {}", cfg.query, root.display()))?;
+    let mut targets: Vec<(String, std::path::PathBuf, search::DirEntryType)> = match query {
+        "/" => Some(vec![(
+            "/".to_string(),
+            root.clone(),
+            search::DirEntryType::Directory,
+        )]),
+        _ => search::find_matches(&root, query),
+    }
+    .ok_or_else(|| anyhow!("no match for '{}' in {}", query, root.display()))?;
 
     // DirEntryType doesn't implement Ord traits. Force sort on Name and Path only.
     targets.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
 
-    ui::handle_ui(&cfg.query, targets, root)?;
+    output::handle_ui(query, targets, root)?;
 
     Ok(())
 }
@@ -52,11 +53,6 @@ mod tests {
         fs::create_dir_all(project.join("src").join("lexer")).unwrap();
         fs::write(project.join("tp.toml"), "").unwrap();
 
-        let config = config::Config {
-            query: "nope".to_string(),
-            cwd: start,
-        };
-
-        assert!(run(&config).is_err());
+        assert!(run("nope", start).is_err());
     }
 }

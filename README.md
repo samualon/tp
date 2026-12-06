@@ -133,11 +133,18 @@ $ pwd
 /home/you/code/myproject
 ```
 
+Basic options:
+
+- `tp -h` or `tp --help` prints the help text.
+- `tp -V` or `tp --version` prints the version.
+- `tp -- <name>` searches for a literal name that starts with `-`, such as `tp -- -h`.
+
 ## Current limitations
 
 - Exact names only. No fuzzy matching (yet).
 - `tp.toml` is only a marker. Aliases, ignore lists, sorting, and depth limits are not implemented.
 - `.gitignore` is not consulted. Directories such as `target/` and `node_modules/` are searched if they are inside the project.
+- `tp init` is not implemented yet. Add the shell function manually as shown above.
 - Linux is the tested platform.
 
 ## Development
