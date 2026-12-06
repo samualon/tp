@@ -40,8 +40,7 @@ pub fn parse_runargs(args: Vec<String>) -> Result<RunArg> {
         .map(String::as_str)
         .ok_or_else(|| anyhow!("usage: tp <name>"))?;
 
-    match arg
-    {
+    match arg {
         "init" => Ok(RunArg::Init(
             args.get(2)
                 .ok_or_else(|| anyhow!("no shell type given."))?
@@ -67,7 +66,7 @@ pub fn handle_input(run_arg: &RunArg) -> Result<()> {
         RunArg::Search(query) => {
             let cwd = current_dir()?;
             run(query, cwd)
-        },
+        }
         RunArg::Help => {
             eprintln!("{}", HELP_TEXT);
             Ok(())
@@ -76,5 +75,82 @@ pub fn handle_input(run_arg: &RunArg) -> Result<()> {
             eprintln!("{} {}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION"));
             Ok(())
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(values: &[&str]) -> Vec<String> {
+        values.iter().map(|value| value.to_string()).collect()
+    }
+
+    #[test]
+    fn parse_fails_without_command() {
+        assert!(parse_runargs(args(&["tp"])).is_err());
+    }
+
+    #[test]
+    fn parses_search_name() {
+        let parsed = parse_runargs(args(&["tp", "src"])).unwrap();
+
+        let RunArg::Search(query) = parsed else {
+            panic!("expected Search");
+        };
+
+        assert_eq!(query, "src");
+    }
+
+    #[test]
+    fn parses_help_flags() {
+        for flag in ["-h", "--help"] {
+            let parsed = parse_runargs(args(&["tp", flag])).unwrap();
+
+            assert!(matches!(parsed, RunArg::Help));
+        }
+    }
+
+    #[test]
+    fn parses_version_flags() {
+        for flag in ["-V", "--version"] {
+            let parsed = parse_runargs(args(&["tp", flag])).unwrap();
+
+            assert!(matches!(parsed, RunArg::Version));
+        }
+    }
+
+    #[test]
+    fn parses_init_shell() {
+        let parsed = parse_runargs(args(&["tp", "init", "bash"])).unwrap();
+
+        let RunArg::Init(shell) = parsed else {
+            panic!("expected Init");
+        };
+
+        assert_eq!(shell, "bash");
+    }
+
+    #[test]
+    fn init_requires_shell() {
+        assert!(parse_runargs(args(&["tp", "init"])).is_err());
+    }
+
+    #[test]
+    fn double_dash_parses_literal_name() {
+        for literal in ["init", "--help", "-h"] {
+            let parsed = parse_runargs(args(&["tp", "--", literal])).unwrap();
+
+            let RunArg::Search(query) = parsed else {
+                panic!("expected Search");
+            };
+
+            assert_eq!(query, literal);
+        }
+    }
+
+    #[test]
+    fn double_dash_requires_name() {
+        assert!(parse_runargs(args(&["tp", "--"])).is_err());
     }
 }

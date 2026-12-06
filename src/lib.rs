@@ -16,8 +16,7 @@ pub(crate) fn run(query: &str, cwd: PathBuf) -> Result<()> {
     let root = search::find_root(&cwd, CONFIG_NAME)?;
 
     // Define the tp target based on the input argument.
-    let mut targets: Vec<(String, std::path::PathBuf, search::DirEntryType)> = match query
-    {
+    let mut targets: Vec<(String, std::path::PathBuf, search::DirEntryType)> = match query {
         "/" => Some(vec![(
             "/".to_string(),
             root.clone(),
@@ -54,11 +53,6 @@ mod tests {
         fs::create_dir_all(project.join("src").join("lexer")).unwrap();
         fs::write(project.join("tp.toml"), "").unwrap();
 
-        let config = config::Config {
-            query: "nope".to_string(),
-            cwd: start,
-        };
-
-        assert!(run(&config).is_err());
+        assert!(run("nope", start).is_err());
     }
 }
