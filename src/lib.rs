@@ -1,10 +1,12 @@
 use anyhow::{Result, anyhow};
 
 mod config;
-mod search;
+mod input;
 mod output;
+mod search;
 
 pub use config::Config;
+pub use input::{RunArgs, handle_input};
 
 const CONFIG_NAME: &str = "tp.toml";
 

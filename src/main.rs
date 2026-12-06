@@ -1,14 +1,18 @@
 use anyhow::Result;
 use std::env::{args, current_dir};
 
-use tp::{Config, run};
+use tp::{Config, RunArgs, handle_input};
 
 fn main() -> Result<()> {
-    // Construct run config.
-    let arg_list: Vec<String> = args().collect();
+    // Parse input
+    let run_args: RunArgs = RunArgs::new(args().collect())?;
     let cwd = current_dir()?;
-    let config = Config::new(&arg_list, cwd)?;
+
+    // Construct run config.
+    let config = Config::new(&run_args.arg_list, cwd)?;
 
     // Execute run with config.
-    run(&config)
+    handle_input(&run_args, &config)?;
+
+    Ok(())
 }
