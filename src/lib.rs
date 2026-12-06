@@ -10,7 +10,7 @@ pub use input::{RunArg, handle_input, parse_runargs};
 
 const CONFIG_NAME: &str = "tp.toml";
 
-/// Runs the program's logic.
+/// Runs the search logic.
 pub(crate) fn run(query: &str, cwd: PathBuf) -> Result<()> {
     // Assign the *tp.toml* location to root.
     let root = search::find_root(&cwd, CONFIG_NAME)?;

@@ -53,7 +53,8 @@ pub fn parse_runargs(args: Vec<String>) -> Result<RunArg> {
                 .ok_or_else(|| anyhow!("usage: tp -- <literal name>"))?
                 .to_string(),
         )),
-        _ => Ok(RunArg::Search(arg.to_string())),
+        _ if arg.starts_with('-') => Err(anyhow!("unknown option '{}'", arg)),
+        _ => Ok(RunArg::Search(arg.to_string()))
     }
 }
 
@@ -152,5 +153,12 @@ mod tests {
     #[test]
     fn double_dash_requires_name() {
         assert!(parse_runargs(args(&["tp", "--"])).is_err());
+    }
+
+    #[test]
+    fn rejects_unknown_flags() {
+        for flag in ["-x", "--unknown"] {
+            assert!(parse_runargs(args(&["tp", flag])).is_err());
+        }
     }
 }
