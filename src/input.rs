@@ -1,6 +1,7 @@
+use std::path::Path;
+
 use anyhow::{Result, anyhow};
 
-use crate::config::Config;
 use crate::input::RunType::Search;
 use crate::run;
 
@@ -74,13 +75,13 @@ impl RunArgs {
     }
 }
 
-pub fn handle_input(run_args: &RunArgs, cfg: &Config) -> Result<()> {
+pub fn handle_input(run_args: &RunArgs, cwd: &Path) -> Result<()> {
     match run_args.arg_type {
         RunType::Init => {
             eprintln!("'init' not implemented yet.");
             Ok(())
         }
-        RunType::Search => run(cfg),
+        RunType::Search => run(run_args, cwd),
         RunType::Help => {
             eprintln!("{}", HELP_TEXT);
             Ok(())
