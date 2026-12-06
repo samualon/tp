@@ -17,7 +17,7 @@ pub enum RunType {
 }
 
 impl RunArgs {
-    pub fn new(args: Vec<String>) -> Result<RunArgs> {
+    pub fn new(mut args: Vec<String>) -> Result<RunArgs> {
         match args
             .get(1)
             .map(String::as_str)
@@ -36,11 +36,10 @@ impl RunArgs {
                 arg_list: args,
             }),
             "--" => {
-                let mut new_args = args.clone();
-                new_args.remove(1);
+                args.remove(1);
                 Ok(RunArgs {
                     arg_type: Search,
-                    arg_list: new_args,
+                    arg_list: args,
                 })
             }
             _ => Ok(RunArgs {
