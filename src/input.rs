@@ -27,11 +27,11 @@ impl RunArgs {
                 arg_type: RunType::Init,
                 arg_list: args,
             }),
-            "-h" => Ok(RunArgs {
+            "-h" | "--help" => Ok(RunArgs {
                 arg_type: RunType::Help,
                 arg_list: args,
             }),
-            "-v" => Ok(RunArgs {
+            "-V" | "--version" => Ok(RunArgs {
                 arg_type: RunType::Version,
                 arg_list: args,
             }),
