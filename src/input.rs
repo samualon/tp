@@ -4,7 +4,8 @@ use crate::config::Config;
 use crate::input::RunType::Search;
 use crate::run;
 
-const HELP_TEXT: &str = "tp - project-scoped cd
+const HELP_TEXT: &str = 
+"tp - project-scoped cd
 
 Usage:
   tp [OPTIONS] [--] <NAME>
