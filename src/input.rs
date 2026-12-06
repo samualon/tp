@@ -36,21 +36,12 @@ impl RunArgs {
                 arg_list: args,
             }),
             "--" => {
-                if args
-                    .get(2)
-                    .map(String::as_str)
-                    .ok_or_else(|| anyhow!("usage: tp <name>"))?
-                    == "init"
-                {
-                    let mut new_args = args.clone();
-                    new_args.remove(1);
-                    Ok(RunArgs {
-                        arg_type: Search,
-                        arg_list: new_args,
-                    })
-                } else {
-                    Err(anyhow!("usage: tp <name>"))
-                }
+                let mut new_args = args.clone();
+                new_args.remove(1);
+                Ok(RunArgs {
+                    arg_type: Search,
+                    arg_list: new_args,
+                })
             }
             _ => Ok(RunArgs {
                 arg_type: RunType::Search,
