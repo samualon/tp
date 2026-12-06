@@ -1,12 +1,10 @@
-use std::path::Path;
+use std::env::current_dir;
 
 use anyhow::{Result, anyhow};
 
-use crate::input::RunType::Search;
 use crate::run;
 
-const HELP_TEXT: &str = 
-"tp - project-scoped cd
+const HELP_TEXT: &str = "tp - project-scoped cd
 
 Usage:
   tp [OPTIONS] [--] <NAME>
@@ -29,64 +27,52 @@ Examples:
   tp /            Jump to the project root
   tp -- -h        Search for a name that starts with '-'";
 
-pub struct RunArgs {
-    arg_type: RunType,
-    pub arg_list: Vec<String>,
-}
-
-pub enum RunType {
-    Init,
-    Search,
+pub enum RunArg {
+    Init(String),
+    Search(String),
     Help,
     Version,
 }
 
-impl RunArgs {
-    pub fn new(mut args: Vec<String>) -> Result<RunArgs> {
-        match args
-            .get(1)
-            .map(String::as_str)
-            .ok_or_else(|| anyhow!("usage: tp <name>"))?
-        {
-            "init" => Ok(RunArgs {
-                arg_type: RunType::Init,
-                arg_list: args,
-            }),
-            "-h" | "--help" => Ok(RunArgs {
-                arg_type: RunType::Help,
-                arg_list: args,
-            }),
-            "-V" | "--version" => Ok(RunArgs {
-                arg_type: RunType::Version,
-                arg_list: args,
-            }),
-            "--" => {
-                args.remove(1);
-                Ok(RunArgs {
-                    arg_type: Search,
-                    arg_list: args,
-                })
-            }
-            _ => Ok(RunArgs {
-                arg_type: RunType::Search,
-                arg_list: args,
-            }),
-        }
+pub fn parse_runargs(args: Vec<String>) -> Result<RunArg> {
+    let arg = args
+        .get(1)
+        .map(String::as_str)
+        .ok_or_else(|| anyhow!("usage: tp <name>"))?;
+
+    match arg
+    {
+        "init" => Ok(RunArg::Init(
+            args.get(2)
+                .ok_or_else(|| anyhow!("no shell type given."))?
+                .to_string(),
+        )),
+        "-h" | "--help" => Ok(RunArg::Help),
+        "-V" | "--version" => Ok(RunArg::Version),
+        "--" => Ok(RunArg::Search(
+            args.get(2)
+                .ok_or_else(|| anyhow!("usage: tp -- <literal name>"))?
+                .to_string(),
+        )),
+        _ => Ok(RunArg::Search(arg.to_string())),
     }
 }
 
-pub fn handle_input(run_args: &RunArgs, cwd: &Path) -> Result<()> {
-    match run_args.arg_type {
-        RunType::Init => {
-            eprintln!("'init' not implemented yet.");
+pub fn handle_input(run_arg: &RunArg) -> Result<()> {
+    match run_arg {
+        RunArg::Init(shell) => {
+            eprintln!("'init' not implemented yet. {}", shell);
             Ok(())
         }
-        RunType::Search => run(run_args, cwd),
-        RunType::Help => {
+        RunArg::Search(query) => {
+            let cwd = current_dir()?;
+            run(query, cwd)
+        },
+        RunArg::Help => {
             eprintln!("{}", HELP_TEXT);
             Ok(())
         }
-        RunType::Version => {
+        RunArg::Version => {
             eprintln!("{} {}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION"));
             Ok(())
         }

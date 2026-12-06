@@ -40,7 +40,7 @@ pub(crate) fn handle_ui(
                 }
             };
         }
-        
+
         println!();
         let selection = Select::new()
             .with_prompt(format!(

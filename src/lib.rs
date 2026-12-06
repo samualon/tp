@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::PathBuf;
 
 use anyhow::{Result, anyhow};
 
@@ -6,27 +6,26 @@ mod input;
 mod output;
 mod search;
 
-pub use input::{RunArgs, handle_input};
+pub use input::{RunArg, handle_input, parse_runargs};
 
 const CONFIG_NAME: &str = "tp.toml";
 
 /// Runs the program's logic.
-pub fn run(runargs: &RunArgs, cwd: &Path) -> Result<()> {
+pub(crate) fn run(query: &str, cwd: PathBuf) -> Result<()> {
     // Assign the *tp.toml* location to root.
-    let root = search::find_root(cwd, CONFIG_NAME)?;
-    let query = runargs.arg_list.get(1).ok_or_else(|| anyhow!("invalid search argument"))?;
+    let root = search::find_root(&cwd, CONFIG_NAME)?;
 
     // Define the tp target based on the input argument.
-    let mut targets: Vec<(String, std::path::PathBuf, search::DirEntryType)> =
-        match query.as_str() {
-            "/" => Some(vec![(
-                "/".to_string(),
-                root.clone(),
-                search::DirEntryType::Directory,
-            )]),
-            _ => search::find_matches(&root, query),
-        }
-        .ok_or_else(|| anyhow!("no match for '{}' in {}", query, root.display()))?;
+    let mut targets: Vec<(String, std::path::PathBuf, search::DirEntryType)> = match query
+    {
+        "/" => Some(vec![(
+            "/".to_string(),
+            root.clone(),
+            search::DirEntryType::Directory,
+        )]),
+        _ => search::find_matches(&root, query),
+    }
+    .ok_or_else(|| anyhow!("no match for '{}' in {}", query, root.display()))?;
 
     // DirEntryType doesn't implement Ord traits. Force sort on Name and Path only.
     targets.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
