@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 /// Navigates up through directories from cwd to find the project root
 /// identified by the *tp.toml* file.
 ///
-/// Returns an Result<PathBuf> of this location.
+/// Returns an Option<PathBuf> of this location.
 pub(crate) fn find_root(start: &Path, config_name: &str) -> Option<PathBuf> {
     start
         .ancestors()

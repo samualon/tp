@@ -28,8 +28,7 @@ pub(crate) fn run(query: &str, cwd: PathBuf) -> Result<()> {
                     CONFIG_NAME,
                     cwd.display()
                 ))
-                .interact()
-                .unwrap();
+                .interact()?;
 
             if confirmation {
                 File::create(cwd.join(CONFIG_NAME))?;
