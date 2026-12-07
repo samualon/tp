@@ -1,6 +1,7 @@
-use std::path::PathBuf;
-
 use anyhow::{Result, anyhow};
+use dialoguer::Confirm;
+use std::fs::File;
+use std::path::PathBuf;
 
 mod input;
 mod output;
@@ -12,8 +13,34 @@ const CONFIG_NAME: &str = "tp.toml";
 
 /// Runs the search logic.
 pub(crate) fn run(query: &str, cwd: PathBuf) -> Result<()> {
-    // Assign the *tp.toml* location to root.
-    let root = search::find_root(&cwd, CONFIG_NAME)?;
+    // Assign the *tp.toml* location to root if it can be found.
+    // Else, ask the user to create it.
+    // Else return.
+    let root;
+
+    match search::find_root(&cwd, CONFIG_NAME) {
+        Some(r) => root = r,
+        None => {
+            eprintln!();
+            let confirmation = Confirm::new()
+                .with_prompt(format!(
+                    "No '{}' found. Initialize in the current directory? {}",
+                    CONFIG_NAME,
+                    cwd.display()
+                ))
+                .interact()
+                .unwrap();
+
+            if confirmation {
+                File::create(cwd.join(CONFIG_NAME))?;
+                root = cwd;
+                eprintln!("'{}' created.", CONFIG_NAME);
+                eprintln!();
+            } else {
+                return Ok(());
+            }
+        }
+    }
 
     // Define the tp target based on the input argument.
     let mut targets: Vec<(String, std::path::PathBuf, search::DirEntryType)> = match query {
