@@ -97,6 +97,8 @@ touch tp.toml
 
 In the current version the file only marks the project root. Configuration keys come later.
 
+If no `tp.toml` is found when you run `tp`, it asks whether to create one in the current directory.
+
 ## Usage
 
 ```console

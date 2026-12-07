@@ -1,17 +1,15 @@
-use anyhow::{Result, anyhow};
 use std::fs::read_dir;
 use std::path::{Path, PathBuf};
 
 /// Navigates up through directories from cwd to find the project root
 /// identified by the *tp.toml* file.
 ///
-/// Returns an Result<PathBuf> of this location.
-pub(crate) fn find_root(start: &Path, config_name: &str) -> Result<PathBuf> {
+/// Returns an Option<PathBuf> of this location.
+pub(crate) fn find_root(start: &Path, config_name: &str) -> Option<PathBuf> {
     start
         .ancestors()
         .find(|dir| dir.join(config_name).is_file())
         .map(|dir| dir.to_path_buf())
-        .ok_or_else(|| anyhow!("no {} found at or above {}", config_name, start.display()))
 }
 
 /// Takes in the root &Path and the search query &str to find
@@ -116,7 +114,7 @@ mod tests {
         fs::create_dir_all(project.join("assets")).unwrap();
         fs::create_dir_all(project.join("src").join("lexer")).unwrap();
 
-        assert!(find_root(&project, "tp.toml").is_err());
+        assert!(find_root(&project, "tp.toml").is_none());
     }
 
     #[test]

@@ -1,6 +1,7 @@
-use std::path::PathBuf;
-
 use anyhow::{Result, anyhow};
+use dialoguer::Confirm;
+use std::fs::File;
+use std::path::PathBuf;
 
 mod input;
 mod output;
@@ -12,8 +13,33 @@ const CONFIG_NAME: &str = "tp.toml";
 
 /// Runs the search logic.
 pub(crate) fn run(query: &str, cwd: PathBuf) -> Result<()> {
-    // Assign the *tp.toml* location to root.
-    let root = search::find_root(&cwd, CONFIG_NAME)?;
+    // Assign the *tp.toml* location to root if it can be found.
+    // Else, ask the user to create it.
+    // Else return.
+    let root;
+
+    match search::find_root(&cwd, CONFIG_NAME) {
+        Some(r) => root = r,
+        None => {
+            eprintln!();
+            let confirmation = Confirm::new()
+                .with_prompt(format!(
+                    "No '{}' found. Initialize in the current directory? {}",
+                    CONFIG_NAME,
+                    cwd.display()
+                ))
+                .interact()?;
+
+            if confirmation {
+                File::create(cwd.join(CONFIG_NAME))?;
+                root = cwd;
+                eprintln!("'{}' created.", CONFIG_NAME);
+                eprintln!();
+            } else {
+                return Ok(());
+            }
+        }
+    }
 
     // Define the tp target based on the input argument.
     let mut targets: Vec<(String, std::path::PathBuf, search::DirEntryType)> = match query {
@@ -54,5 +80,18 @@ mod tests {
         fs::write(project.join("tp.toml"), "").unwrap();
 
         assert!(run("nope", start).is_err());
+    }
+
+    #[test]
+    fn run_searches_from_found_root() {
+        let sandbox = tempdir().unwrap();
+
+        let project = sandbox.path().join("project");
+        let start = project.join("src").join("nested");
+        fs::create_dir_all(&start).unwrap();
+        fs::create_dir_all(project.join("docs")).unwrap();
+        fs::write(project.join(CONFIG_NAME), "").unwrap();
+
+        assert!(run("docs", start).is_ok());
     }
 }
