@@ -81,4 +81,17 @@ mod tests {
 
         assert!(run("nope", start).is_err());
     }
+
+    #[test]
+    fn run_searches_from_found_root() {
+        let sandbox = tempdir().unwrap();
+
+        let project = sandbox.path().join("project");
+        let start = project.join("src").join("nested");
+        fs::create_dir_all(&start).unwrap();
+        fs::create_dir_all(project.join("docs")).unwrap();
+        fs::write(project.join(CONFIG_NAME), "").unwrap();
+
+        assert!(run("docs", start).is_ok());
+    }
 }
