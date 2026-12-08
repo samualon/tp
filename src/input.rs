@@ -78,7 +78,7 @@ pub fn parse_runargs(args: Vec<String>) -> Result<RunArg> {
 pub fn handle_input(run_arg: &RunArg) -> Result<()> {
     match run_arg {
         RunArg::Init(shell) => {
-            config::provide_shell_command(shell);
+            config::provide_shell_command(shell)?;
             Ok(())
         }
         RunArg::Search(query) => {
