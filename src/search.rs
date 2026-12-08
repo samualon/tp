@@ -1,4 +1,3 @@
-use std::fs::read_dir;
 use std::path::{Path, PathBuf};
 
 /// Navigates up through directories from cwd to find the project root
@@ -24,7 +23,7 @@ pub(crate) fn find_matches(
     let mut matches: Vec<(String, PathBuf, DirEntryType)> = Vec::new();
 
     // For each DirEntry in the given directory.
-    for entry in read_dir(root).ok()? {
+    for entry in ignore::WalkBuilder::new(root).build() {
         // Extract the DirEntry if valid.
         let Ok(entry) = entry else {
             continue;
@@ -33,29 +32,32 @@ pub(crate) fn find_matches(
         // Extract the path of the current entry.
         let path = entry.path();
         // Extract the target name of the current entry.
-        let Ok(target_name) = entry.file_name().into_string() else {
+        let Some(target_name) = entry.file_name().to_str() else {
             continue;
         };
 
         // If a directory matches the query by name, return its path.
-        // If a file matches the query by name, return its path.
+        // If a file matches the query by name, return its containing directory
         if target_name == query {
             if path.is_dir() {
-                matches.push((target_name, path.clone(), DirEntryType::Directory));
+                matches.push((
+                    target_name.to_string(),
+                    PathBuf::from(path),
+                    DirEntryType::Directory,
+                ));
             } else {
-                matches.push((target_name, root.to_path_buf(), DirEntryType::File));
+                let Some(p) = path.parent() else {
+                    continue;
+                };
+
+                matches.push((
+                    target_name.to_string(),
+                    PathBuf::from(p),
+                    DirEntryType::File,
+                ));
             };
         };
-
-        // If a directory doesn't match, search it recursively too.
-        let Ok(ft) = entry.file_type() else { continue };
-        if ft.is_dir()
-            && let Some(x) = find_matches(&path, query)
-        {
-            matches.extend(x);
-        };
     }
-
     if matches.is_empty() {
         None
     } else {
@@ -192,5 +194,45 @@ mod tests {
             ]
         );
         assert_eq!(file_targets, vec![project.join("docs")]);
+    }
+
+    #[test]
+    fn ignores_directory_from_ignore_file() {
+        let sandbox = tempdir().unwrap();
+
+        let project = sandbox.path().join("project");
+        fs::create_dir_all(project.join("ignored").join("lexer")).unwrap();
+        fs::create_dir_all(project.join("src").join("lexer")).unwrap();
+        fs::write(project.join(".ignore"), "ignored\n").unwrap();
+
+        let found = find_matches(&project, "lexer").unwrap();
+
+        assert_eq!(found.len(), 1);
+
+        let (_, path, kind) = found.into_iter().next().unwrap();
+
+        assert_eq!(path, project.join("src").join("lexer"));
+        assert!(matches!(kind, DirEntryType::Directory));
+    }
+
+    #[test]
+    fn ignores_file_from_ignore_file() {
+        let sandbox = tempdir().unwrap();
+
+        let project = sandbox.path().join("project");
+        fs::create_dir_all(project.join("docs")).unwrap();
+        fs::create_dir_all(project.join("src")).unwrap();
+        fs::write(project.join("docs").join("secret.txt"), "").unwrap();
+        fs::write(project.join("src").join("secret.txt"), "").unwrap();
+        fs::write(project.join(".ignore"), "docs/secret.txt\n").unwrap();
+
+        let found = find_matches(&project, "secret.txt").unwrap();
+
+        assert_eq!(found.len(), 1);
+
+        let (_, path, kind) = found.into_iter().next().unwrap();
+
+        assert_eq!(path, project.join("src"));
+        assert!(matches!(kind, DirEntryType::File));
     }
 }
