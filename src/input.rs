@@ -2,7 +2,7 @@ use std::env::current_dir;
 
 use anyhow::{Result, anyhow};
 
-use crate::run;
+use crate::{config, run};
 
 const HELP_TEXT: &str = "tp - project-scoped cd
 
@@ -78,7 +78,7 @@ pub fn parse_runargs(args: Vec<String>) -> Result<RunArg> {
 pub fn handle_input(run_arg: &RunArg) -> Result<()> {
     match run_arg {
         RunArg::Init(shell) => {
-            eprintln!("'init' not implemented yet. {}", shell);
+            config::provide_shell_command(shell)?;
             Ok(())
         }
         RunArg::Search(query) => {

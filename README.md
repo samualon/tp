@@ -65,23 +65,22 @@ cargo install --git https://github.com/samualon/tp
 
 A program cannot change its parent shell's working directory. `tp` therefore prints the target path, and a shell function performs the `cd`.
 
-Add this to `~/.bashrc` or `~/.zshrc`:
+For bash, add this to `~/.bashrc`:
 
 ```sh
-tp() {
-    local dir
-    dir="$(command tp "$@")" || return
-    [ -n "$dir" ] && cd -- "$dir"
-}
+eval "$(tp init bash)"
+```
+
+For zsh, add this to `~/.zshrc`:
+
+```sh
+eval "$(tp init zsh)"
 ```
 
 For fish, add this to `~/.config/fish/config.fish`:
 
 ```fish
-function tp
-    set -l dir (command tp $argv)
-    test -n "$dir"; and cd -- $dir
-end
+tp init fish | source
 ```
 
 Reload your shell configuration or open a new terminal.
@@ -146,7 +145,7 @@ Basic options:
 - Exact names only. No fuzzy matching (yet).
 - `tp.toml` is only a marker. Aliases, ignore lists, sorting, and depth limits are not implemented.
 - `.gitignore` is not consulted. Directories such as `target/` and `node_modules/` are searched if they are inside the project.
-- `tp init` is not implemented yet. Add the shell function manually as shown above.
+- Shell integration is available for bash, zsh, and fish.
 - Linux is the tested platform.
 
 ## Development
