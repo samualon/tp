@@ -3,6 +3,7 @@ use dialoguer::Confirm;
 use std::fs::File;
 use std::path::PathBuf;
 
+mod config;
 mod input;
 mod output;
 mod search;
