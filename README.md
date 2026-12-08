@@ -34,6 +34,7 @@ Use `zoxide` to get to the project, and `tp` to move around inside it.
 
 - **Project-scoped.** The search is bounded by the nearest `tp.toml`.
 - **Files and directories.** A matching directory is the target. A matching file resolves to the directory that contains it.
+- **Ignore-aware.** `.ignore` and `.gitignore` files are respected during the search.
 - **Root shortcut.** `tp /` jumps to the project root.
 - **Shell-friendly output.** The target path goes to stdout. Messages and errors go to stderr.
 - **User-friendly menu.** For multiple matches, a selection menu that allows Vim-like navigation appears.
@@ -143,8 +144,8 @@ Basic options:
 ## Current limitations
 
 - Exact names only. No fuzzy matching (yet).
-- `tp.toml` is only a marker. Aliases, ignore lists, sorting, and depth limits are not implemented.
-- `.gitignore` is not consulted. Directories such as `target/` and `node_modules/` are searched if they are inside the project.
+- `tp.toml` is only a marker. Aliases, ignore configuration, sorting, and depth limits are not implemented.
+- Ignore rules come from `.ignore` and `.gitignore` files. They cannot be configured or disabled in `tp.toml` yet.
 - Shell integration is available for bash, zsh, and fish.
 - Linux is the tested platform.
 
