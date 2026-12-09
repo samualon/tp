@@ -5,6 +5,8 @@ use dialoguer::Confirm;
 use anyhow::{Result, anyhow};
 use serde::Serialize;
 
+pub(crate) const CONFIG_NAME: &str = "tp.toml";
+
 pub(crate) fn provide_shell_command(shell: &str) -> Result<()> {
     match shell {
         "bash" | "zsh" => {
@@ -37,18 +39,18 @@ pub(crate) fn handle_missing_config(r: &PathBuf) -> Option<PathBuf> {
     let confirmation = Confirm::new()
         .with_prompt(format!(
             "No '{}' found. Initialize in the current directory? {}",
-            super::CONFIG_NAME,
+            CONFIG_NAME,
             r.display()
         ))
         .interact().unwrap();
 
     if confirmation {
         fs::write(
-            r.join(super::CONFIG_NAME), 
+            r.join(CONFIG_NAME), 
             toml::to_string(&Config::default()).unwrap()
         ).unwrap();
 
-        eprintln!("'{}' created.", super::CONFIG_NAME);
+        eprintln!("'{}' created.", CONFIG_NAME);
         eprintln!();
 
         Some(r.clone())

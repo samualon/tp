@@ -10,7 +10,6 @@ pub use input::{RunArg, handle_input, parse_runargs};
 
 use crate::config::handle_missing_config;
 
-const CONFIG_NAME: &str = "tp.toml";
 
 /// Runs the search logic.
 pub(crate) fn run(query: &str, cwd: PathBuf) -> Result<()> {
@@ -19,7 +18,7 @@ pub(crate) fn run(query: &str, cwd: PathBuf) -> Result<()> {
     // Else return.
     let root;
 
-    match search::find_root(&cwd, CONFIG_NAME) {
+    match search::find_root(&cwd, config::CONFIG_NAME) {
         Some(r) => root = r,
         None => {
             match handle_missing_config(&cwd) {
@@ -78,7 +77,7 @@ mod tests {
         let start = project.join("src").join("nested");
         fs::create_dir_all(&start).unwrap();
         fs::create_dir_all(project.join("docs")).unwrap();
-        fs::write(project.join(CONFIG_NAME), "").unwrap();
+        fs::write(project.join(config::CONFIG_NAME), "").unwrap();
 
         assert!(run("docs", start).is_ok());
     }
