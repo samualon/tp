@@ -22,8 +22,9 @@ pub(crate) fn run(query: &str, cwd: PathBuf) -> Result<()> {
         Some(r) => root = r,
         None => {
             match handle_missing_config(&cwd) {
-                Some(r) => root = r,
-                None => return Ok(())
+                Ok(Some(r)) => root = r,
+                Ok(None) => return Ok(()),
+                Err(e) => return Err(e)
             }
         }
     }

@@ -34,7 +34,7 @@ pub(crate) fn provide_shell_command(shell: &str) -> Result<()> {
     }
 }
 
-pub(crate) fn handle_missing_config(r: &PathBuf) -> Option<PathBuf> {
+pub(crate) fn handle_missing_config(r: &PathBuf) -> Result<Option<PathBuf>> {
     eprintln!();
     let confirmation = Confirm::new()
         .with_prompt(format!(
@@ -42,20 +42,20 @@ pub(crate) fn handle_missing_config(r: &PathBuf) -> Option<PathBuf> {
             CONFIG_NAME,
             r.display()
         ))
-        .interact().unwrap();
+        .interact()?;
 
     if confirmation {
         fs::write(
             r.join(CONFIG_NAME), 
-            toml::to_string(&Config::default()).unwrap()
-        ).unwrap();
+            toml::to_string(&Config::default())?
+        )?;
 
         eprintln!("'{}' created.", CONFIG_NAME);
         eprintln!();
 
-        Some(r.clone())
+        Ok(Some(r.clone()))
     } else {
-        return None;
+        return Ok(None);
     }
 }
 
