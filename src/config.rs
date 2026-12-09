@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::fs;
 use dialoguer::Confirm;
 
@@ -45,18 +45,36 @@ pub(crate) fn handle_missing_config(r: &PathBuf) -> Result<Option<PathBuf>> {
         .interact()?;
 
     if confirmation {
-        fs::write(
-            r.join(CONFIG_NAME), 
-            toml::to_string(&Config::default())?
-        )?;
+        let default_config = Confirm::new()
+        .with_prompt("Use default settings for the new config?")
+        .interact()?;
 
-        eprintln!("'{}' created.", CONFIG_NAME);
-        eprintln!();
-
+        if default_config {
+            create_default_config(r)?;
+        } else {
+            create_custom_config(r);
+        }
+        
         Ok(Some(r.clone()))
     } else {
         return Ok(None);
     }
+}
+
+fn create_default_config(p: &PathBuf) -> Result<()> {
+    fs::write(
+        p.join(CONFIG_NAME), 
+        toml::to_string(&Config::default())?
+    )?;
+
+    eprintln!("'{}' created.", CONFIG_NAME);
+    eprintln!();
+
+    Ok(())
+}
+
+fn create_custom_config(p: &PathBuf) {
+
 }
 
 
