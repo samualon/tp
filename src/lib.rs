@@ -1,6 +1,6 @@
 use anyhow::{Result, anyhow};
 use dialoguer::Confirm;
-use std::fs::File;
+use std::{fs};
 use std::path::PathBuf;
 
 mod config;
@@ -9,6 +9,7 @@ mod output;
 mod search;
 
 pub use input::{RunArg, handle_input, parse_runargs};
+use config::Config;
 
 const CONFIG_NAME: &str = "tp.toml";
 
@@ -32,8 +33,13 @@ pub(crate) fn run(query: &str, cwd: PathBuf) -> Result<()> {
                 .interact()?;
 
             if confirmation {
-                File::create(cwd.join(CONFIG_NAME))?;
+                fs::write(
+                    cwd.join(CONFIG_NAME), 
+                    toml::to_string(&Config::default())?
+                )?;
+
                 root = cwd;
+
                 eprintln!("'{}' created.", CONFIG_NAME);
                 eprintln!();
             } else {

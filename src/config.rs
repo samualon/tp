@@ -1,4 +1,5 @@
 use anyhow::{Result, anyhow};
+use serde::Serialize;
 
 pub(crate) fn provide_shell_command(shell: &str) -> Result<()> {
     match shell {
@@ -27,11 +28,25 @@ pub(crate) fn provide_shell_command(shell: &str) -> Result<()> {
     }
 }
 
-struct Config {
+#[derive(Serialize)]
+pub(crate) struct Config {
     max_search_depth: u8,
     min_search_depth: u8,
     use_ignore_files: bool,
     ignore_hidden: bool,
     disable_woosh: bool,
-    case_sensitive: bool
+    case_sensitive: bool,
+}
+
+impl Config {
+    pub(crate) fn default() -> Config {
+        Config {
+            max_search_depth: 0,
+            min_search_depth: 0,
+            use_ignore_files: true,
+            ignore_hidden: false,
+            disable_woosh: false,
+            case_sensitive: true,
+        }
+    }
 }
