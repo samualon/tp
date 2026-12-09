@@ -1,6 +1,4 @@
 use anyhow::{Result, anyhow};
-use dialoguer::Confirm;
-use std::{fs};
 use std::path::PathBuf;
 
 mod config;
@@ -9,7 +7,8 @@ mod output;
 mod search;
 
 pub use input::{RunArg, handle_input, parse_runargs};
-use config::Config;
+
+use crate::config::handle_missing_config;
 
 const CONFIG_NAME: &str = "tp.toml";
 
@@ -23,27 +22,9 @@ pub(crate) fn run(query: &str, cwd: PathBuf) -> Result<()> {
     match search::find_root(&cwd, CONFIG_NAME) {
         Some(r) => root = r,
         None => {
-            eprintln!();
-            let confirmation = Confirm::new()
-                .with_prompt(format!(
-                    "No '{}' found. Initialize in the current directory? {}",
-                    CONFIG_NAME,
-                    cwd.display()
-                ))
-                .interact()?;
-
-            if confirmation {
-                fs::write(
-                    cwd.join(CONFIG_NAME), 
-                    toml::to_string(&Config::default())?
-                )?;
-
-                root = cwd;
-
-                eprintln!("'{}' created.", CONFIG_NAME);
-                eprintln!();
-            } else {
-                return Ok(());
+            match handle_missing_config(&cwd) {
+                Some(r) => root = r,
+                None => return Ok(())
             }
         }
     }

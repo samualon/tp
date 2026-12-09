@@ -1,3 +1,7 @@
+use std::path::PathBuf;
+use std::fs;
+use dialoguer::Confirm;
+
 use anyhow::{Result, anyhow};
 use serde::Serialize;
 
@@ -27,6 +31,32 @@ pub(crate) fn provide_shell_command(shell: &str) -> Result<()> {
         _ => Err(anyhow!("tp: unknown shell in shell config: {}", shell)),
     }
 }
+
+pub(crate) fn handle_missing_config(r: &PathBuf) -> Option<PathBuf> {
+    eprintln!();
+    let confirmation = Confirm::new()
+        .with_prompt(format!(
+            "No '{}' found. Initialize in the current directory? {}",
+            super::CONFIG_NAME,
+            r.display()
+        ))
+        .interact().unwrap();
+
+    if confirmation {
+        fs::write(
+            r.join(super::CONFIG_NAME), 
+            toml::to_string(&Config::default()).unwrap()
+        ).unwrap();
+
+        eprintln!("'{}' created.", super::CONFIG_NAME);
+        eprintln!();
+
+        Some(r.clone())
+    } else {
+        return None;
+    }
+}
+
 
 #[derive(Serialize)]
 pub(crate) struct Config {
