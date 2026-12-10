@@ -1,6 +1,6 @@
-use std::path::{Path, PathBuf};
+use std::path::{PathBuf};
 use std::fs;
-use dialoguer::Confirm;
+use dialoguer::{Confirm, Input};
 
 use anyhow::{Result, anyhow};
 use serde::Serialize;
@@ -45,6 +45,7 @@ pub(crate) fn handle_missing_config(r: &PathBuf) -> Result<Option<PathBuf>> {
         .interact()?;
 
     if confirmation {
+        println!();
         let default_config = Confirm::new()
         .with_prompt("Use default settings for the new config?")
         .interact()?;
@@ -52,9 +53,13 @@ pub(crate) fn handle_missing_config(r: &PathBuf) -> Result<Option<PathBuf>> {
         if default_config {
             create_default_config(r)?;
         } else {
-            create_custom_config(r);
+            create_custom_config(r)?;
         }
         
+        eprintln!();
+        eprintln!("'{}' created.", CONFIG_NAME);
+        eprintln!();
+
         Ok(Some(r.clone()))
     } else {
         return Ok(None);
@@ -67,14 +72,61 @@ fn create_default_config(p: &PathBuf) -> Result<()> {
         toml::to_string(&Config::default())?
     )?;
 
-    eprintln!("'{}' created.", CONFIG_NAME);
-    eprintln!();
-
     Ok(())
 }
 
-fn create_custom_config(p: &PathBuf) {
+fn create_custom_config(p: &PathBuf) -> Result<()> {
+    // Max search depth
+    let max_sd: u8 = Input::new()
+        .with_prompt("Max search depth: ")
+        .interact_text()?;
+     
+    let min_sd: u8 = Input::new()
+        .with_prompt("Min search depth: ")
+        .interact_text()?;
 
+    let use_ignore: bool = Confirm::new()
+        .with_prompt("Use .ignore files: ")
+        .interact()?;
+
+    let ignore_hidden: bool = Confirm::new()
+        .with_prompt("Ignore hidden folders and files: ")
+        .interact()?;
+
+    let disable_banner: bool = Confirm::new()
+        .with_prompt("Disable the 'wooosh' banner: ")
+        .interact()?;
+
+    let case_sens: bool = Confirm::new() 
+        .with_prompt("Enable case sensitivity: ")
+        .interact()?;
+    /*
+        Zie https://docs.rs/dialoguer/0.12.0/dialoguer/struct.Input.html#method.with_theme 
+        Te bekijken welke methods nog mogelijk zijn bij eerdere implementatie van Dialoguer, mss nog tweaks.
+
+        Voor sd:
+        - default (0)
+        - show default
+        - validation (method op Input)
+        - interact_text
+        - (with prompt)
+    */
+
+    let custom_config = Config {
+        max_search_depth: max_sd,
+        min_search_depth: min_sd,
+        use_ignore_files: use_ignore,
+        ignore_hidden: ignore_hidden,
+        disable_woosh: disable_banner,
+        case_sensitive: case_sens
+    };
+
+    fs::write(
+        p.join(CONFIG_NAME), 
+        toml::to_string(&custom_config)?
+    )?;
+
+    Ok(())
 }
 
 
