@@ -8,7 +8,10 @@ mod search;
 
 pub use input::{RunArg, handle_input, parse_runargs};
 
-use crate::config::handle_missing_config;
+use crate::config::{
+    handle_missing_config,
+    read_config
+};
 
 
 /// Runs the search logic.
@@ -29,6 +32,8 @@ pub(crate) fn run(query: &str, cwd: PathBuf) -> Result<()> {
         }
     }
 
+    let cfg: config::Config = read_config(&root)?;
+
     // Define the tp target based on the input argument.
     let mut targets: Vec<(String, std::path::PathBuf, search::DirEntryType)> = match query {
         "/" => Some(vec![(
@@ -36,7 +41,7 @@ pub(crate) fn run(query: &str, cwd: PathBuf) -> Result<()> {
             root.clone(),
             search::DirEntryType::Directory,
         )]),
-        _ => search::find_matches(&root, query),
+        _ => search::find_matches(&root, query, &cfg),
     }
     .ok_or_else(|| anyhow!("no match for '{}' in {}", query, root.display()))?;
 

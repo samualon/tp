@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
 
+use crate::config;
+
 /// Navigates up through directories from cwd to find the project root
 /// identified by the *tp.toml* file.
 ///
@@ -19,11 +21,23 @@ pub(crate) fn find_root(start: &Path, config_name: &str) -> Option<PathBuf> {
 pub(crate) fn find_matches(
     root: &Path,
     query: &str,
+    cfg: &config::Config
 ) -> Option<Vec<(String, PathBuf, DirEntryType)>> {
     let mut matches: Vec<(String, PathBuf, DirEntryType)> = Vec::new();
 
+    let min_sd: Option<usize> = if cfg.min_search_depth == 0 { None } else { Some(cfg.min_search_depth)};
+    let max_sd: Option<usize> = if cfg.min_search_depth == 0 { None } else { Some(cfg.min_search_depth)};
+
     // For each DirEntry in the given directory.
-    for entry in ignore::WalkBuilder::new(root).build() {
+    for entry in ignore::WalkBuilder::new(root)
+        .min_depth(min_sd)
+        .max_depth(max_sd)
+        .ignore(cfg.use_ignore_files)
+        .git_ignore(cfg.use_ignore_files)
+        .hidden(!cfg.ignore_hidden)
+        .ignore_case_insensitive(cfg.case_sensitive)
+        .build() 
+        {
         // Extract the DirEntry if valid.
         let Ok(entry) = entry else {
             continue;

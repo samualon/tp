@@ -1,9 +1,12 @@
-use std::path::{PathBuf};
+use std::path::{PathBuf, Path};
 use std::fs;
 use dialoguer::{Confirm, Input};
 
 use anyhow::{Result, anyhow};
-use serde::Serialize;
+use serde::{
+    Serialize,
+    Deserialize
+};
 
 pub(crate) const CONFIG_NAME: &str = "tp.toml";
 
