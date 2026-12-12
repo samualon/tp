@@ -77,11 +77,11 @@ fn create_default_config(p: &PathBuf) -> Result<()> {
 
 fn create_custom_config(p: &PathBuf) -> Result<()> {
     // Max search depth
-    let max_sd: u8 = Input::new()
+    let max_sd: usize = Input::new()
         .with_prompt("Max search depth: ")
         .interact_text()?;
      
-    let min_sd: u8 = Input::new()
+    let min_sd: usize = Input::new()
         .with_prompt("Min search depth: ")
         .interact_text()?;
 
@@ -129,15 +129,21 @@ fn create_custom_config(p: &PathBuf) -> Result<()> {
     Ok(())
 }
 
+pub(crate) fn read_config(path: &Path) -> Result<Config> {
+    let cfg_path = path.join(CONFIG_NAME);
 
+    Ok(toml::from_str(&fs::read_to_string(&cfg_path)?)?)
+}
+
+#[derive(Deserialize)]
 #[derive(Serialize)]
 pub(crate) struct Config {
-    max_search_depth: u8,
-    min_search_depth: u8,
-    use_ignore_files: bool,
-    ignore_hidden: bool,
-    disable_woosh: bool,
-    case_sensitive: bool,
+    pub(crate) max_search_depth: usize,
+    pub(crate) min_search_depth: usize,
+    pub(crate) use_ignore_files: bool,
+    pub(crate) ignore_hidden: bool,
+    pub(crate) disable_woosh: bool,
+    pub(crate) case_sensitive: bool,
 }
 
 impl Config {
