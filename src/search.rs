@@ -26,7 +26,7 @@ pub(crate) fn find_matches(
     let mut matches: Vec<(String, PathBuf, DirEntryType)> = Vec::new();
 
     let min_sd: Option<usize> = if cfg.min_search_depth == 0 { None } else { Some(cfg.min_search_depth)};
-    let max_sd: Option<usize> = if cfg.min_search_depth == 0 { None } else { Some(cfg.min_search_depth)};
+    let max_sd: Option<usize> = if cfg.max_search_depth == 0 { None } else { Some(cfg.min_search_depth)};
 
     // For each DirEntry in the given directory.
     for entry in ignore::WalkBuilder::new(root)
