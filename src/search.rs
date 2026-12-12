@@ -52,7 +52,7 @@ pub(crate) fn find_matches(
 
         // If a directory matches the query by name, return its path.
         // If a file matches the query by name, return its containing directory
-        if target_name == query {
+        if compare_target_with_query(&target_name, query, cfg.case_sensitive) {
             if path.is_dir() {
                 matches.push((
                     target_name.to_string(),
@@ -76,6 +76,14 @@ pub(crate) fn find_matches(
         None
     } else {
         Some(matches)
+    }
+}
+
+fn compare_target_with_query(tg: &str, query: &str, case_sensitive: bool) -> bool {
+    if case_sensitive {
+        tg == query
+    } else {
+        tg.to_ascii_lowercase() == query.to_ascii_lowercase()
     }
 }
 
