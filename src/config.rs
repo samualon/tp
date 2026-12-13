@@ -147,19 +147,6 @@ pub(crate) struct Config {
     pub(crate) case_sensitive: bool,
 }
 
-impl Config {
-    pub(crate) fn default() -> Config {
-        Config {
-            max_search_depth: 0,
-            min_search_depth: 0,
-            use_ignore_files: true,
-            ignore_hidden: false,
-            disable_woosh: false,
-            case_sensitive: false,
-        }
-    }
-}
-
 impl Default for Config {
     fn default() -> Self {
         Self {
