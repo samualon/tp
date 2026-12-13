@@ -186,3 +186,82 @@ impl Default for Config {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use tempfile::tempdir;
+
+    #[test]
+    fn empty_config_uses_defaults() {
+        let project = tempdir().unwrap();
+        fs::write(project.path().join(CONFIG_NAME), "").unwrap();
+
+        let cfg = read_config(project.path()).unwrap();
+
+        assert_eq!(cfg.max_search_depth, 0);
+        assert_eq!(cfg.min_search_depth, 0);
+        assert!(cfg.use_ignore_files);
+        assert!(!cfg.ignore_hidden);
+        assert!(!cfg.disable_woosh);
+        assert!(!cfg.case_sensitive);
+    }
+
+    #[test]
+    fn partial_config_uses_defaults_for_missing_fields() {
+        let project = tempdir().unwrap();
+        fs::write(
+            project.path().join(CONFIG_NAME),
+            "max_search_depth = 4\n",
+        )
+        .unwrap();
+
+        let cfg = read_config(project.path()).unwrap();
+
+        assert_eq!(cfg.max_search_depth, 4);
+        assert_eq!(cfg.min_search_depth, 0);
+        assert!(cfg.use_ignore_files);
+        assert!(!cfg.ignore_hidden);
+        assert!(!cfg.disable_woosh);
+        assert!(!cfg.case_sensitive);
+    }
+
+    #[test]
+    fn full_config_reads_all_fields() {
+        let project = tempdir().unwrap();
+        fs::write(
+            project.path().join(CONFIG_NAME),
+            concat!(
+                "max_search_depth = 3\n",
+                "min_search_depth = 1\n",
+                "use_ignore_files = false\n",
+                "ignore_hidden = true\n",
+                "disable_woosh = true\n",
+                "case_sensitive = true\n",
+            ),
+        )
+        .unwrap();
+
+        let cfg = read_config(project.path()).unwrap();
+
+        assert_eq!(cfg.max_search_depth, 3);
+        assert_eq!(cfg.min_search_depth, 1);
+        assert!(!cfg.use_ignore_files);
+        assert!(cfg.ignore_hidden);
+        assert!(cfg.disable_woosh);
+        assert!(cfg.case_sensitive);
+    }
+
+    #[test]
+    fn invalid_config_returns_error() {
+        let project = tempdir().unwrap();
+        fs::write(
+            project.path().join(CONFIG_NAME),
+            "max_search_depth = \"deep\"\n",
+        )
+        .unwrap();
+
+        assert!(read_config(project.path()).is_err());
+    }
+}

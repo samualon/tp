@@ -95,6 +95,7 @@ pub(crate) enum DirEntryType {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::Config;
     use std::fs;
     use tempfile::tempdir;
 
@@ -148,7 +149,7 @@ mod tests {
         let project = sandbox.path().join("project");
         fs::create_dir_all(project.join("src").join("lexer")).unwrap();
 
-        let found = find_matches(&project, "lexer").unwrap();
+        let found = find_matches(&project, "lexer", &Config::default()).unwrap();
 
         assert_eq!(found.len(), 1);
 
@@ -168,7 +169,7 @@ mod tests {
         fs::create_dir_all(&parent).unwrap();
         fs::write(parent.join("test.txt"), "test content").unwrap();
 
-        let found = find_matches(&project, "test.txt").unwrap();
+        let found = find_matches(&project, "test.txt", &Config::default()).unwrap();
 
         assert_eq!(found.len(), 1);
 
@@ -189,7 +190,7 @@ mod tests {
         fs::create_dir_all(project.join("docs")).unwrap();
         fs::write(project.join("docs").join("lexer"), "").unwrap();
 
-        let found = find_matches(&project, "lexer").unwrap();
+        let found = find_matches(&project, "lexer", &Config::default()).unwrap();
 
         assert_eq!(found.len(), 3);
 
@@ -227,7 +228,7 @@ mod tests {
         fs::create_dir_all(project.join("src").join("lexer")).unwrap();
         fs::write(project.join(".ignore"), "ignored\n").unwrap();
 
-        let found = find_matches(&project, "lexer").unwrap();
+        let found = find_matches(&project, "lexer", &Config::default()).unwrap();
 
         assert_eq!(found.len(), 1);
 
@@ -248,7 +249,7 @@ mod tests {
         fs::write(project.join("src").join("secret.txt"), "").unwrap();
         fs::write(project.join(".ignore"), "docs/secret.txt\n").unwrap();
 
-        let found = find_matches(&project, "secret.txt").unwrap();
+        let found = find_matches(&project, "secret.txt", &Config::default()).unwrap();
 
         assert_eq!(found.len(), 1);
 
@@ -256,5 +257,104 @@ mod tests {
 
         assert_eq!(path, project.join("src"));
         assert!(matches!(kind, DirEntryType::File));
+    }
+
+    #[test]
+    fn max_search_depth_limits_matches() {
+        let sandbox = tempdir().unwrap();
+
+        let project = sandbox.path().join("project");
+        fs::create_dir_all(project.join("src").join("lexer")).unwrap();
+
+        let too_shallow = Config {
+            max_search_depth: 1,
+            ..Config::default()
+        };
+        assert!(find_matches(&project, "lexer", &too_shallow).is_none());
+
+        let deep_enough = Config {
+            max_search_depth: 2,
+            ..Config::default()
+        };
+        let found = find_matches(&project, "lexer", &deep_enough).unwrap();
+
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].1, project.join("src").join("lexer"));
+    }
+
+    #[test]
+    fn min_search_depth_excludes_root_match() {
+        let sandbox = tempdir().unwrap();
+
+        let project = sandbox.path().join("project");
+        fs::create_dir_all(project.join("src").join("project")).unwrap();
+
+        let cfg = Config {
+            min_search_depth: 2,
+            ..Config::default()
+        };
+        let found = find_matches(&project, "project", &cfg).unwrap();
+
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].1, project.join("src").join("project"));
+    }
+
+    #[test]
+    fn case_sensitive_config_controls_query_matching() {
+        let sandbox = tempdir().unwrap();
+
+        let project = sandbox.path().join("project");
+        fs::create_dir_all(project.join("Src")).unwrap();
+
+        let insensitive = Config {
+            case_sensitive: false,
+            ..Config::default()
+        };
+        let found = find_matches(&project, "src", &insensitive).unwrap();
+
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].1, project.join("Src"));
+
+        let sensitive = Config {
+            case_sensitive: true,
+            ..Config::default()
+        };
+        assert!(find_matches(&project, "src", &sensitive).is_none());
+    }
+
+    #[test]
+    fn use_ignore_files_false_includes_ignored_directory() {
+        let sandbox = tempdir().unwrap();
+
+        let project = sandbox.path().join("project");
+        fs::create_dir_all(project.join("ignored").join("lexer")).unwrap();
+        fs::write(project.join(".ignore"), "ignored\n").unwrap();
+
+        let cfg = Config {
+            use_ignore_files: false,
+            ..Config::default()
+        };
+        let found = find_matches(&project, "lexer", &cfg).unwrap();
+
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].1, project.join("ignored").join("lexer"));
+    }
+
+    #[test]
+    fn ignore_hidden_true_skips_hidden_directory() {
+        let sandbox = tempdir().unwrap();
+
+        let project = sandbox.path().join("project");
+        fs::create_dir_all(project.join(".hidden").join("lexer")).unwrap();
+        fs::create_dir_all(project.join("src").join("lexer")).unwrap();
+
+        let cfg = Config {
+            ignore_hidden: true,
+            ..Config::default()
+        };
+        let found = find_matches(&project, "lexer", &cfg).unwrap();
+
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].1, project.join("src").join("lexer"));
     }
 }
