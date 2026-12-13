@@ -2,9 +2,11 @@
 name = "tp"
 version = "0.3.0"
 edition = "2024"
+rust-version = "1.100.1"
 authors = ["samualon"]
 description = "Project-scoped and deterministic directory teleportation for your projects."
 readme = "README.md"
+license = "Apache-2.0"
 repository = "https://github.com/samualon/tp"
 keywords = ["cli", "filesystem", "shell", "tool", "utility"]
 
