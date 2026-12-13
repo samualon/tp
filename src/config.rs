@@ -114,17 +114,6 @@ fn create_custom_config(p: &Path) -> Result<()> {
         .with_prompt("Enable case sensitivity?")
         .default(false)
         .interact()?;
-    /*
-        Zie https://docs.rs/dialoguer/0.12.0/dialoguer/struct.Input.html#method.with_theme
-        Te bekijken welke methods nog mogelijk zijn bij eerdere implementatie van Dialoguer, mss nog tweaks.
-
-        Voor sd:
-        - default (0)
-        - show default
-        - validation (method op Input)
-        - interact_text
-        - (with prompt)
-    */
 
     let custom_config = Config {
         max_search_depth: max_sd,
