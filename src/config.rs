@@ -83,36 +83,36 @@ fn create_default_config(p: &PathBuf) -> Result<()> {
 fn create_custom_config(p: &PathBuf) -> Result<()> {
     // Max search depth
     let max_sd: usize = Input::new()
-        .with_prompt("Max search depth: ")
+        .with_prompt("Max search depth")
         .default(0)
         .show_default(true)
         .allow_empty(true)
         .interact_text()?;
      
     let min_sd: usize = Input::new()
-        .with_prompt("Min search depth: ")
+        .with_prompt("Min search depth")
         .default(0)
         .show_default(true)
         .allow_empty(true)
         .interact_text()?;
 
     let use_ignore: bool = Confirm::new()
-        .with_prompt("Use .ignore files: ")
+        .with_prompt("Use ignore files?")
         .default(true)
         .interact()?;
 
     let ignore_hidden: bool = Confirm::new()
-        .with_prompt("Ignore hidden folders and files: ")
+        .with_prompt("Ignore hidden folders and files?")
         .default(false)
         .interact()?;
 
     let disable_banner: bool = Confirm::new()
-        .with_prompt("Disable the 'wooosh' banner: ")
+        .with_prompt("Disable the 'wooosh' banner?")
         .default(false)
         .interact()?;
 
     let case_sens: bool = Confirm::new() 
-        .with_prompt("Enable case sensitivity: ")
+        .with_prompt("Enable case sensitivity?")
         .default(false)
         .interact()?;
     /*
