@@ -53,6 +53,8 @@ pub(crate) fn handle_ui(
                 targets.len()
             ))
             .items(&menu_entries)
+            .default(0)
+            .max_length(5)
             .interact_opt()?;
 
         if let Some(x) = selection {

@@ -45,12 +45,14 @@ pub(crate) fn handle_missing_config(r: &PathBuf) -> Result<Option<PathBuf>> {
             CONFIG_NAME,
             r.display()
         ))
+        .default(true)
         .interact()?;
 
     if confirmation {
         eprintln!();
         let default_config = Confirm::new()
         .with_prompt("Use default settings for the new config?")
+        .default(true)
         .interact()?;
 
         if default_config {
@@ -82,26 +84,36 @@ fn create_custom_config(p: &PathBuf) -> Result<()> {
     // Max search depth
     let max_sd: usize = Input::new()
         .with_prompt("Max search depth: ")
+        .default(0)
+        .show_default(true)
+        .allow_empty(true)
         .interact_text()?;
      
     let min_sd: usize = Input::new()
         .with_prompt("Min search depth: ")
+        .default(0)
+        .show_default(true)
+        .allow_empty(true)
         .interact_text()?;
 
     let use_ignore: bool = Confirm::new()
         .with_prompt("Use .ignore files: ")
+        .default(true)
         .interact()?;
 
     let ignore_hidden: bool = Confirm::new()
         .with_prompt("Ignore hidden folders and files: ")
+        .default(false)
         .interact()?;
 
     let disable_banner: bool = Confirm::new()
         .with_prompt("Disable the 'wooosh' banner: ")
+        .default(false)
         .interact()?;
 
     let case_sens: bool = Confirm::new() 
         .with_prompt("Enable case sensitivity: ")
+        .default(false)
         .interact()?;
     /*
         Zie https://docs.rs/dialoguer/0.12.0/dialoguer/struct.Input.html#method.with_theme 
@@ -166,7 +178,7 @@ impl Config {
             use_ignore_files: true,
             ignore_hidden: false,
             disable_woosh: false,
-            case_sensitive: true,
+            case_sensitive: false,
         }
     }
 }
