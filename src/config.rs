@@ -76,16 +76,23 @@ fn create_default_config(p: &Path) -> Result<()> {
 
 fn create_custom_config(p: &Path) -> Result<()> {
     // Max search depth
-    let max_sd: usize = Input::new()
-        .with_prompt("Max search depth")
+    let min_sd: usize = Input::new()
+        .with_prompt("Min. search depth")
         .default(0)
         .allow_empty(true)
         .interact_text()?;
 
-    let min_sd: usize = Input::new()
-        .with_prompt("Min search depth")
+    let max_sd: usize = Input::new()
+        .with_prompt("Max. search depth")
         .default(0)
         .allow_empty(true)
+        .validate_with(|input: &usize| -> Result<(), &str> {
+            if input >= &min_sd {
+                Ok(())
+            } else {
+                Err("max. search depth must be greater or equal to min. serach depth.")
+            }
+        })
         .interact_text()?;
 
     let use_ignore: bool = Confirm::new()
