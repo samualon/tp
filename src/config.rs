@@ -48,7 +48,7 @@ pub(crate) fn handle_missing_config(r: &PathBuf) -> Result<Option<PathBuf>> {
         .interact()?;
 
     if confirmation {
-        println!();
+        eprintln!();
         let default_config = Confirm::new()
         .with_prompt("Use default settings for the new config?")
         .interact()?;
