@@ -9,7 +9,7 @@
 
 The search never leaves the project. The boundary is the nearest `tp.toml` above your current directory, so a name can never send you to an unrelated part of the system.
 
-No history database, no daemon, no background index. One binary, one marker file, and a few lines of shell. It is a Rust utility for people who live in a shell.
+No history database, no daemon, no background index. One binary, one config file, and one line of shell. It is a Rust utility for people who live in a shell.
 
 ## Why tp?
 
@@ -35,6 +35,7 @@ Use `zoxide` to get to the project, and `tp` to move around inside it.
 - **Project-scoped.** The search is bounded by the nearest `tp.toml`.
 - **Files and directories.** A matching directory is the target. A matching file resolves to the directory that contains it.
 - **Ignore-aware.** `.ignore` and `.gitignore` files are respected during the search.
+- **Configurable.** `tp.toml` controls depth limits, ignore files, hidden entries, case sensitivity, and display options.
 - **Root shortcut.** `tp /` jumps to the project root.
 - **Shell-friendly output.** The target path goes to stdout. Messages and errors go to stderr.
 - **User-friendly menu.** For multiple matches, a selection menu that allows Vim-like navigation appears.
@@ -95,15 +96,39 @@ cd ~/code/myproject
 touch tp.toml
 ```
 
-In the current version the file only marks the project root. Configuration keys come later.
+An empty `tp.toml` marks the project root and uses all default settings.
 
-If no `tp.toml` is found when you run `tp`, it asks whether to create one in the current directory.
+If no `tp.toml` is found when you run `tp`, it asks whether to create one in the current directory. You can accept the defaults or configure the search interactively.
+
+## Configuration
+
+The available keys and their defaults are:
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `max_search_depth` | `0` | Maximum depth below the project root. `0` means no limit. Direct children are depth `1`. |
+| `min_search_depth` | `0` | Minimum depth below the project root. `0` means no minimum. |
+| `use_ignore_files` | `true` | Respect `.ignore` and `.gitignore` files when true. |
+| `ignore_hidden` | `false` | Skip hidden files and directories when true. |
+| `disable_woosh` | `false` | Hide the `»»»  Wooosh  »»»` banner when true. |
+| `case_sensitive` | `false` | Require exact case when true. Case-insensitive matching is ASCII-only. |
+
+Example:
+
+```toml
+max_search_depth = 4
+min_search_depth = 1
+use_ignore_files = true
+ignore_hidden = true
+disable_woosh = false
+case_sensitive = true
+```
 
 ## Usage
 
 ```console
 $ tp src
-== Wooosh ==>
+»»»  Wooosh  »»»
 $ pwd
 /home/you/code/myproject/src
 ```
@@ -112,7 +137,7 @@ A matching file resolves to its directory:
 
 ```console
 $ tp main.rs
-== Wooosh ==>
+»»»  Wooosh  »»»
 $ pwd
 /home/you/code/myproject/src
 ```
@@ -130,7 +155,7 @@ Jump back to the project root:
 
 ```console
 $ tp /
-== Wooosh ==>
+»»»  Wooosh  »»»
 $ pwd
 /home/you/code/myproject
 ```
@@ -144,8 +169,8 @@ Basic options:
 ## Current limitations
 
 - Exact names only. No fuzzy matching (yet).
-- `tp.toml` is only a marker. Aliases, ignore configuration, sorting, and depth limits are not implemented.
-- Ignore rules come from `.ignore` and `.gitignore` files. They cannot be configured or disabled in `tp.toml` yet.
+- Aliases and configurable sorting are not implemented.
+- Case-insensitive matching is ASCII-only.
 - Shell integration is available for bash, zsh, and fish.
 - Linux is the tested platform.
 
