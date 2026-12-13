@@ -83,7 +83,7 @@ fn compare_target_with_query(tg: &str, query: &str, case_sensitive: bool) -> boo
     if case_sensitive {
         tg == query
     } else {
-        tg.to_ascii_lowercase() == query.to_ascii_lowercase()
+        tg.eq_ignore_ascii_case(query)
     }
 }
 
