@@ -1,6 +1,4 @@
 use anyhow::{Result, anyhow};
-use dialoguer::Confirm;
-use std::fs::File;
 use std::path::PathBuf;
 
 mod config;
@@ -10,7 +8,7 @@ mod search;
 
 pub use input::{RunArg, handle_input, parse_runargs};
 
-const CONFIG_NAME: &str = "tp.toml";
+use crate::config::{handle_missing_config, read_config};
 
 /// Runs the search logic.
 pub(crate) fn run(query: &str, cwd: PathBuf) -> Result<()> {
@@ -19,28 +17,16 @@ pub(crate) fn run(query: &str, cwd: PathBuf) -> Result<()> {
     // Else return.
     let root;
 
-    match search::find_root(&cwd, CONFIG_NAME) {
+    match search::find_root(&cwd, config::CONFIG_NAME) {
         Some(r) => root = r,
-        None => {
-            eprintln!();
-            let confirmation = Confirm::new()
-                .with_prompt(format!(
-                    "No '{}' found. Initialize in the current directory? {}",
-                    CONFIG_NAME,
-                    cwd.display()
-                ))
-                .interact()?;
-
-            if confirmation {
-                File::create(cwd.join(CONFIG_NAME))?;
-                root = cwd;
-                eprintln!("'{}' created.", CONFIG_NAME);
-                eprintln!();
-            } else {
-                return Ok(());
-            }
-        }
+        None => match handle_missing_config(&cwd) {
+            Ok(Some(r)) => root = r,
+            Ok(None) => return Ok(()),
+            Err(e) => return Err(e),
+        },
     }
+
+    let cfg: config::Config = read_config(&root)?;
 
     // Define the tp target based on the input argument.
     let mut targets: Vec<(String, std::path::PathBuf, search::DirEntryType)> = match query {
@@ -49,14 +35,14 @@ pub(crate) fn run(query: &str, cwd: PathBuf) -> Result<()> {
             root.clone(),
             search::DirEntryType::Directory,
         )]),
-        _ => search::find_matches(&root, query),
+        _ => search::find_matches(&root, query, &cfg),
     }
     .ok_or_else(|| anyhow!("no match for '{}' in {}", query, root.display()))?;
 
     // DirEntryType doesn't implement Ord traits. Force sort on Name and Path only.
     targets.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
 
-    output::handle_ui(query, targets, root)?;
+    output::handle_ui(query, targets, root, cfg.disable_woosh)?;
 
     Ok(())
 }
@@ -91,7 +77,7 @@ mod tests {
         let start = project.join("src").join("nested");
         fs::create_dir_all(&start).unwrap();
         fs::create_dir_all(project.join("docs")).unwrap();
-        fs::write(project.join(CONFIG_NAME), "").unwrap();
+        fs::write(project.join(config::CONFIG_NAME), "").unwrap();
 
         assert!(run("docs", start).is_ok());
     }

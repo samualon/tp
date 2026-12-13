@@ -13,8 +13,11 @@ fn display_path(root: &Path, target: &Path) -> PathBuf {
 }
 
 /// Outputs the target directory path with a 'wooosh'.
-fn output_target(target: &Path) {
-    eprintln!("\n == Wooosh ==>");
+fn output_target(target: &Path, disable_wooosh: bool) {
+    if !disable_wooosh {
+        eprintln!("\n »»»  Wooosh  »»»");
+    };
+
     println!("{}", target.display());
 }
 
@@ -22,9 +25,10 @@ pub(crate) fn handle_ui(
     query: &str,
     targets: Vec<(String, std::path::PathBuf, search::DirEntryType)>,
     root: PathBuf,
+    disable_wooosh: bool,
 ) -> Result<()> {
     if targets.len() == 1 {
-        output_target(&targets[0].1);
+        output_target(&targets[0].1, disable_wooosh);
     } else {
         let mut menu_entries: Vec<String> = Vec::new();
 
@@ -49,6 +53,8 @@ pub(crate) fn handle_ui(
                 targets.len()
             ))
             .items(&menu_entries)
+            .default(0)
+            .max_length(5)
             .interact_opt()?;
 
         if let Some(x) = selection {
@@ -57,6 +63,7 @@ pub(crate) fn handle_ui(
                     .get(x)
                     .ok_or_else(|| anyhow!("Invalid item selected."))?
                     .1,
+                disable_wooosh,
             );
         };
     }
