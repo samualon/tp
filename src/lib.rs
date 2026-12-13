@@ -8,11 +8,7 @@ mod search;
 
 pub use input::{RunArg, handle_input, parse_runargs};
 
-use crate::config::{
-    handle_missing_config,
-    read_config
-};
-
+use crate::config::{handle_missing_config, read_config};
 
 /// Runs the search logic.
 pub(crate) fn run(query: &str, cwd: PathBuf) -> Result<()> {
@@ -23,13 +19,11 @@ pub(crate) fn run(query: &str, cwd: PathBuf) -> Result<()> {
 
     match search::find_root(&cwd, config::CONFIG_NAME) {
         Some(r) => root = r,
-        None => {
-            match handle_missing_config(&cwd) {
-                Ok(Some(r)) => root = r,
-                Ok(None) => return Ok(()),
-                Err(e) => return Err(e)
-            }
-        }
+        None => match handle_missing_config(&cwd) {
+            Ok(Some(r)) => root = r,
+            Ok(None) => return Ok(()),
+            Err(e) => return Err(e),
+        },
     }
 
     let cfg: config::Config = read_config(&root)?;

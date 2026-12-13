@@ -1,12 +1,9 @@
-use std::path::{PathBuf, Path};
-use std::fs;
 use dialoguer::{Confirm, Input};
+use std::fs;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Result, anyhow};
-use serde::{
-    Serialize,
-    Deserialize
-};
+use serde::{Deserialize, Serialize};
 
 pub(crate) const CONFIG_NAME: &str = "tp.toml";
 
@@ -37,7 +34,7 @@ pub(crate) fn provide_shell_command(shell: &str) -> Result<()> {
     }
 }
 
-pub(crate) fn handle_missing_config(r: &PathBuf) -> Result<Option<PathBuf>> {
+pub(crate) fn handle_missing_config(r: &Path) -> Result<Option<PathBuf>> {
     eprintln!();
     let confirmation = Confirm::new()
         .with_prompt(format!(
@@ -51,43 +48,40 @@ pub(crate) fn handle_missing_config(r: &PathBuf) -> Result<Option<PathBuf>> {
     if confirmation {
         eprintln!();
         let default_config = Confirm::new()
-        .with_prompt("Use default settings for the new config?")
-        .default(true)
-        .interact()?;
+            .with_prompt("Use default settings for the new config?")
+            .default(true)
+            .interact()?;
 
         if default_config {
             create_default_config(r)?;
         } else {
             create_custom_config(r)?;
         }
-        
+
         eprintln!();
         eprintln!("'{}' created.", CONFIG_NAME);
         eprintln!();
 
-        Ok(Some(r.clone()))
+        Ok(Some(r.to_path_buf()))
     } else {
-        return Ok(None);
+        Ok(None)
     }
 }
 
-fn create_default_config(p: &PathBuf) -> Result<()> {
-    fs::write(
-        p.join(CONFIG_NAME), 
-        toml::to_string(&Config::default())?
-    )?;
+fn create_default_config(p: &Path) -> Result<()> {
+    fs::write(p.join(CONFIG_NAME), toml::to_string(&Config::default())?)?;
 
     Ok(())
 }
 
-fn create_custom_config(p: &PathBuf) -> Result<()> {
+fn create_custom_config(p: &Path) -> Result<()> {
     // Max search depth
     let max_sd: usize = Input::new()
         .with_prompt("Max search depth")
         .default(0)
         .allow_empty(true)
         .interact_text()?;
-     
+
     let min_sd: usize = Input::new()
         .with_prompt("Min search depth")
         .default(0)
@@ -109,12 +103,12 @@ fn create_custom_config(p: &PathBuf) -> Result<()> {
         .default(false)
         .interact()?;
 
-    let case_sens: bool = Confirm::new() 
+    let case_sens: bool = Confirm::new()
         .with_prompt("Enable case sensitivity?")
         .default(false)
         .interact()?;
     /*
-        Zie https://docs.rs/dialoguer/0.12.0/dialoguer/struct.Input.html#method.with_theme 
+        Zie https://docs.rs/dialoguer/0.12.0/dialoguer/struct.Input.html#method.with_theme
         Te bekijken welke methods nog mogelijk zijn bij eerdere implementatie van Dialoguer, mss nog tweaks.
 
         Voor sd:
@@ -129,15 +123,12 @@ fn create_custom_config(p: &PathBuf) -> Result<()> {
         max_search_depth: max_sd,
         min_search_depth: min_sd,
         use_ignore_files: use_ignore,
-        ignore_hidden: ignore_hidden,
+        ignore_hidden,
         disable_woosh: disable_banner,
-        case_sensitive: case_sens
+        case_sensitive: case_sens,
     };
 
-    fs::write(
-        p.join(CONFIG_NAME), 
-        toml::to_string(&custom_config)?
-    )?;
+    fs::write(p.join(CONFIG_NAME), toml::to_string(&custom_config)?)?;
 
     Ok(())
 }
@@ -146,11 +137,10 @@ pub(crate) fn read_config(path: &Path) -> Result<Config> {
     let cfg_path = path.join(CONFIG_NAME);
     let cfg_text = &fs::read_to_string(&cfg_path)?;
 
-    Ok(toml::from_str(&cfg_text)?)
+    Ok(toml::from_str(cfg_text)?)
 }
 
-#[derive(Deserialize)]
-#[derive(Serialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(default)]
 pub(crate) struct Config {
     pub(crate) max_search_depth: usize,
@@ -211,11 +201,7 @@ mod tests {
     #[test]
     fn partial_config_uses_defaults_for_missing_fields() {
         let project = tempdir().unwrap();
-        fs::write(
-            project.path().join(CONFIG_NAME),
-            "max_search_depth = 4\n",
-        )
-        .unwrap();
+        fs::write(project.path().join(CONFIG_NAME), "max_search_depth = 4\n").unwrap();
 
         let cfg = read_config(project.path()).unwrap();
 

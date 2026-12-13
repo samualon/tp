@@ -21,12 +21,20 @@ pub(crate) fn find_root(start: &Path, config_name: &str) -> Option<PathBuf> {
 pub(crate) fn find_matches(
     root: &Path,
     query: &str,
-    cfg: &config::Config
+    cfg: &config::Config,
 ) -> Option<Vec<(String, PathBuf, DirEntryType)>> {
     let mut matches: Vec<(String, PathBuf, DirEntryType)> = Vec::new();
 
-    let min_sd: Option<usize> = if cfg.min_search_depth == 0 { None } else { Some(cfg.min_search_depth)};
-    let max_sd: Option<usize> = if cfg.max_search_depth == 0 { None } else { Some(cfg.max_search_depth)};
+    let min_sd: Option<usize> = if cfg.min_search_depth == 0 {
+        None
+    } else {
+        Some(cfg.min_search_depth)
+    };
+    let max_sd: Option<usize> = if cfg.max_search_depth == 0 {
+        None
+    } else {
+        Some(cfg.max_search_depth)
+    };
 
     // For each DirEntry in the given directory.
     for entry in ignore::WalkBuilder::new(root)
@@ -36,8 +44,8 @@ pub(crate) fn find_matches(
         .git_ignore(cfg.use_ignore_files)
         .hidden(cfg.ignore_hidden)
         .ignore_case_insensitive(!cfg.case_sensitive)
-        .build() 
-        {
+        .build()
+    {
         // Extract the DirEntry if valid.
         let Ok(entry) = entry else {
             continue;
@@ -52,7 +60,7 @@ pub(crate) fn find_matches(
 
         // If a directory matches the query by name, return its path.
         // If a file matches the query by name, return its containing directory
-        if compare_target_with_query(&target_name, query, cfg.case_sensitive) {
+        if compare_target_with_query(target_name, query, cfg.case_sensitive) {
             if path.is_dir() {
                 matches.push((
                     target_name.to_string(),

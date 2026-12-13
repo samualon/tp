@@ -63,7 +63,7 @@ pub(crate) fn handle_ui(
                     .get(x)
                     .ok_or_else(|| anyhow!("Invalid item selected."))?
                     .1,
-                disable_wooosh
+                disable_wooosh,
             );
         };
     }
