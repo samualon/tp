@@ -15,7 +15,7 @@ fn display_path(root: &Path, target: &Path) -> PathBuf {
 /// Outputs the target directory path with a 'wooosh'.
 fn output_target(target: &Path, disable_wooosh: bool) {
     if !disable_wooosh {
-        eprintln!("\n == Wooosh ==>");
+        eprintln!("\n »»»  Wooosh  »»»");
     };
 
     println!("{}", target.display());
