@@ -85,14 +85,12 @@ fn create_custom_config(p: &PathBuf) -> Result<()> {
     let max_sd: usize = Input::new()
         .with_prompt("Max search depth")
         .default(0)
-        .show_default(true)
         .allow_empty(true)
         .interact_text()?;
      
     let min_sd: usize = Input::new()
         .with_prompt("Min search depth")
         .default(0)
-        .show_default(true)
         .allow_empty(true)
         .interact_text()?;
 
@@ -148,19 +146,12 @@ pub(crate) fn read_config(path: &Path) -> Result<Config> {
     let cfg_path = path.join(CONFIG_NAME);
     let cfg_text = &fs::read_to_string(&cfg_path)?;
 
-    let cfg: Config;
-
-    if cfg_text.len() > 0 {
-        cfg = toml::from_str(cfg_text)?;
-    } else {
-        cfg = Config::default();
-    };
-    
-    Ok(cfg)
+    Ok(toml::from_str(&cfg_text)?)
 }
 
 #[derive(Deserialize)]
 #[derive(Serialize)]
+#[serde(default)]
 pub(crate) struct Config {
     pub(crate) max_search_depth: usize,
     pub(crate) min_search_depth: usize,
@@ -173,6 +164,19 @@ pub(crate) struct Config {
 impl Config {
     pub(crate) fn default() -> Config {
         Config {
+            max_search_depth: 0,
+            min_search_depth: 0,
+            use_ignore_files: true,
+            ignore_hidden: false,
+            disable_woosh: false,
+            case_sensitive: false,
+        }
+    }
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
             max_search_depth: 0,
             min_search_depth: 0,
             use_ignore_files: true,
