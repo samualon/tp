@@ -134,8 +134,17 @@ fn create_custom_config(p: &PathBuf) -> Result<()> {
 
 pub(crate) fn read_config(path: &Path) -> Result<Config> {
     let cfg_path = path.join(CONFIG_NAME);
+    let cfg_text = &fs::read_to_string(&cfg_path)?;
 
-    Ok(toml::from_str(&fs::read_to_string(&cfg_path)?)?)
+    let cfg: Config;
+
+    if cfg_text.len() > 0 {
+        cfg = toml::from_str(cfg_text)?;
+    } else {
+        cfg = Config::default();
+    };
+    
+    Ok(cfg)
 }
 
 #[derive(Deserialize)]
