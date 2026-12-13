@@ -5,6 +5,8 @@
 [![GitHub release](https://img.shields.io/github/v/release/samualon/tp?style=flat-square)](https://github.com/samualon/tp/releases)
 ![Rust](https://img.shields.io/badge/Rust-edition%202024-000000?style=flat-square&logo=rust&logoColor=white)
 
+![Demo of tp in use](./assets/demo.gif)
+
 `tp` is a project-scoped `cd`. Type `tp src` and land in the `src` directory inside the project you are already in. Type `tp main.rs` and land in the directory that contains `main.rs`.
 
 The search never leaves the project. The boundary is the nearest `tp.toml` above your current directory, so a name can never send you to an unrelated part of the system.
