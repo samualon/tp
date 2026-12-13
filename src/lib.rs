@@ -48,7 +48,7 @@ pub(crate) fn run(query: &str, cwd: PathBuf) -> Result<()> {
     // DirEntryType doesn't implement Ord traits. Force sort on Name and Path only.
     targets.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
 
-    output::handle_ui(query, targets, root)?;
+    output::handle_ui(query, targets, root, cfg.disable_woosh)?;
 
     Ok(())
 }
