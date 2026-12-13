@@ -34,7 +34,7 @@ pub(crate) fn find_matches(
         .max_depth(max_sd)
         .ignore(cfg.use_ignore_files)
         .git_ignore(cfg.use_ignore_files)
-        .hidden(!cfg.ignore_hidden)
+        .hidden(cfg.ignore_hidden)
         .ignore_case_insensitive(!cfg.case_sensitive)
         .build() 
         {
